@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnierleitung</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/static/css/app.css">
+<style>
+.status{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.kpi{font-family:Redwing,sans-serif;font-size:34px;line-height:1}
+.bgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.bcard{background:#202225;border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.bcard .h{display:flex;justify-content:space-between;align-items:center}
+.bcard .h b{font-family:Redwing,sans-serif;font-weight:500;font-size:24px}
+.rep{border-color:var(--warn)}
+.bcard.noschiri{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
+.bcard .live{background:#17181a;border-radius:4px;padding:6px 8px;font-size:14px;font-variant-numeric:tabular-nums}
+.bcard .live b{font-family:Redwing,sans-serif;font-weight:500;font-size:22px}
+.bcard .sch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.bcard .sch select,.bcard .sch input{min-height:36px;padding:4px 8px;font-size:14px}
+dialog{background:var(--steel2);color:var(--ink);border:2px solid var(--blue);border-radius:8px;padding:18px;max-width:440px;width:92vw}
+dialog .legrows .x{min-height:40px;min-width:40px;padding:0 10px}
+dialog .legrows{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:6px 8px;align-items:center}
+dialog .legrows .h{font-size:14px;color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+dialog .legrows input{width:100%;text-align:center;font-size:20px}
+dialog .legsum{font-weight:700;margin:10px 0 0}
+dialog .legsum.err{color:#ffb4ad}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+td .btn{margin:2px}
+.chk{width:24px;height:24px;min-height:0}
+.list{display:grid;gap:6px}
+.demo{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:2px dashed #ff9a1f;border-radius:6px;padding:8px 10px;color:#ffc27a}
+.role-leitung .admin-only{display:none !important}
+.help{font-size:14px;color:var(--mute);margin:2px 0 12px 34px;line-height:1.4}
+.login{max-width:380px;margin:12vh auto;padding:16px}
+section{margin-bottom:28px}
+.ledstep{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.ledstep .help{margin:6px 0 0}
+.ledrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.ledrow .lbl{width:110px;color:var(--mute);margin:0}
+#ledTextStep.idle>:not(h3){opacity:.55}
+</style>
+</head>
+<body>
+<div id="login" class="login hide">
+  <img src="/static/img/logo.png" alt="" style="width:64px">
+  <h1>Turnierleitung</h1>
+  <form id="lf"><label for="pw">Passwort</label><input id="pw" type="password" autocomplete="current-password" style="width:100%"><p><button class="btn primary">Anmelden</button></p></form>
+</div>
+<div id="app" class="hide">
+<header class="top"><div class="wrap"><img src="/static/img/logo.png" alt=""><div style="flex:1"><h1 id="title">Turnierleitung</h1><div class="sub" id="phase"></div></div>
+  <span class="pill" id="rolePill"></span><a class="btn small" href="/" target="_blank">Live</a><a class="btn small" href="/infoscreen" target="_blank">Infoscreen</a><a class="btn small hide" id="helpLink" href="/anleitung/Anleitung-Turnierleitung.pdf" target="_blank" title="Anleitung für die Turnierleitung (PDF)">Anleitung</a><button class="btn small" id="logout">Abmelden</button></div></header>
+<main class="wrap">
+  <div class="tabs" id="tabs">
+    <button data-v="ov" aria-pressed="true">Spielbetrieb</button>
+    <button data-v="pl">Spieler</button>
+    <button data-v="gp">Vorrunde</button>
+    <button data-v="tb">Tabelle</button>
+    <button data-v="fi">Finalrunden</button>
+    <button data-v="in">Infoscreen</button>
+    <button data-v="led">LED-Matrix</button>
+    <button data-v="se">Einstellungen</button>
+  </div>
+
+  <div id="v-ov">
+    <section class="card status" id="statusCard"></section>
+    <section id="repSec" class="hide"><h2>Meldungen zur Freigabe</h2><div class="list" id="reps"></div></section>
+    <section><h2>Boards</h2><div class="bgrid" id="boards"></div></section>
+    <section><h2>Als Nächstes</h2><div class="grid" id="queue"></div></section>
+  </div>
+
+  <div id="v-pl" class="hide">
+    <section class="card">
+      <h2>Spieler hinzufügen</h2>
+      <label for="names">Ein Name pro Zeile</label>
+      <textarea id="names" placeholder="Max Mustermann&#10;Erika Musterfrau"></textarea>
+      <div class="row" style="margin-top:8px"><label class="row" style="margin:0"><input type="checkbox" id="addChecked" class="chk"> gleich eingecheckt</label>
+      <button class="btn primary" id="addBtn">Hinzufügen</button></div>
+    </section>
+    <section>
+      <div class="row" style="justify-content:space-between"><h2 id="plCount">Spieler</h2>
+        <div class="row"><button class="btn small" id="allIn">Alle einchecken</button><button class="btn small" id="allOut">Alle auschecken</button></div></div>
+      <input id="plq" type="search" placeholder="Suchen …" aria-label="Spieler suchen" style="width:100%;margin-bottom:8px">
+      <div class="card scroll"><table id="plTable"></table></div>
+    </section>
+  </div>
+
+  <div id="v-gp" class="hide"><div class="row" style="justify-content:space-between"><h2>Vorrunde</h2><input id="gq" type="search" placeholder="Name suchen …" aria-label="Spiel suchen"></div><div class="card scroll"><table id="gpTable"></table></div></div>
+
+  <div id="v-tb" class="hide">
+    <div class="row" style="justify-content:space-between"><h2>Tabelle Vorrunde</h2><span class="muted" id="tbInfo"></span></div>
+    <div id="tieBox"></div>
+    <div class="card scroll" id="tbTable"></div>
+    <p class="muted" style="font-size:14px">Reihenfolge: Siege, Legdifferenz, Scoredifferenz, dann Startnummer. Die blaue Linie trennt Champions Finale und Rising Stars. Ersatzspieler laufen außer Wertung. Maus über eine Zeile (bzw. antippen) zeigt die Begegnungen.</p>
+  </div>
+
+  <div id="v-fi" class="hide">
+    <section><h2>Champions Finale</h2><div class="card scroll"><table id="cfTable"></table></div></section>
+    <section><h2>Rising Stars Finale</h2><div class="card scroll"><table id="rsTable"></table></div></section>
+  </div>
+
+  <div id="v-in" class="hide">
+    <section class="card">
+      <div class="row" style="justify-content:space-between;align-items:baseline">
+        <h2 style="margin:0">Infoscreen</h2><span id="scrState" class="pill"></span>
+      </div>
+      <p class="muted" id="scrNow" style="margin:6px 0 4px"></p>
+      <div class="ledrow" id="scrDev" style="margin-bottom:4px"></div>
+
+      <div class="ledstep">
+        <h3>1 · Was zeigt der Infoscreen?</h3>
+        <div class="ledrow"><span class="lbl">Anzeige</span><span id="scrModes" style="display:contents"></span></div>
+        <div class="ledrow" id="scrBoardsRow"><span class="lbl">Welche Boards</span><span id="scrBoards" style="display:contents"></span></div>
+        <div class="ledrow" id="scrDrawRow"><span class="lbl">Einmalig</span><button class="btn small" data-act="replaydraw" title="Animation der Auslosung (Startnummern, erste Runde) noch einmal auf dem Infoscreen">Auslosung noch einmal zeigen</button></div>
+        <p class="help">Wirkt sofort auf allen Infoscreens. „Welche Boards“ gilt für die Anzeige Boards: alle, oder nur ausgewählte groß (z. B. nur das Finale-Board). Turnierbäume gibt es, sobald die Finalrunden erzeugt sind; nach Turnierende wechselt der Infoscreen von selbst zwischen Siegertreppchen und Bäumen.</p>
+      </div>
+
+      <div class="ledstep" id="tonStep">
+        <h3>2 · Ton <span id="tonHint" class="pill" style="font-family:Varta,system-ui,sans-serif;font-size:13px;letter-spacing:0;vertical-align:3px"></span></h3>
+        <div class="ledrow"><span class="lbl">Ton</span><span id="tonMain" style="display:contents"></span></div>
+        <div class="ledrow tonsub"><span class="lbl">Bei Würfen</span><span id="tonWurf" style="display:contents"></span></div>
+        <div class="ledrow tonsub"><span class="lbl">Spielende</span><span id="tonEnde" style="display:contents"></span></div>
+        <div class="ledrow tonsub"><span class="lbl">Ansagen</span><span id="tonAnsage" style="display:contents"></span></div>
+        <p class="help">Blau = an. Ton spielt nur an Infoscreens, an denen oben rechts der Lautsprecher eingeschaltet ist (gilt pro Gerät). Ansagen kommen aus der Sprachausgabe des Browsers; welche Sounds gespielt werden, steht unten unter „Sounds“.</p>
+      </div>
+
+      <div class="ledstep">
+        <h3>3 · Durchsage <span id="dsHint" class="pill" style="font-family:Varta,system-ui,sans-serif;font-size:13px;letter-spacing:0;vertical-align:3px"></span></h3>
+        <form class="ledrow" id="dsForm">
+          <input id="dsText" maxlength="300" placeholder="z. B. In 10 Minuten geht es mit den Finalrunden weiter." style="flex:1;min-width:260px">
+          <label class="row" style="gap:4px;margin:0" id="dsLedL"><input type="checkbox" id="dsLed" class="chk"> auch auf der LED-Matrix</label>
+          <button class="btn small primary">Ansagen</button></form>
+        <p class="help">Die Infoscreens sprechen den Text einmal (mit Gong); mit Häkchen läuft er zusätzlich einmal über die LED-Matrix.</p>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Sounds</h2>
+      <p class="muted" style="margin-top:0">Eigene MP3s je Anlass (höchstens 1 MB, am besten 1–3 Sekunden und alle ungefähr gleich laut). Mehrere Dateien für einen Anlass: der Infoscreen wählt zufällig. Ohne Datei spielt er einen Ersatzton. Offene Infoscreens übernehmen Änderungen sofort. Nur Sounds verwenden, die ihr nutzen dürft (eigene Aufnahmen, CC0, Pixabay).</p>
+      <div class="card scroll" style="padding:0"><table id="sndTable"></table></div>
+      <input type="file" id="sndFile" accept="audio/mpeg,.mp3" class="hide">
+    </section>
+  </div>
+
+  <div id="v-led" class="hide">
+    <section class="card" id="ledCard">
+      <div class="row" style="justify-content:space-between;align-items:baseline">
+        <h2 style="margin:0">LED-Matrix</h2><span id="ledState" class="pill"></span>
+      </div>
+      <p class="muted" id="ledNow" style="margin:6px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></p>
+
+      <div class="ledstep">
+        <h3>1 · Was zeigt die Matrix?</h3>
+        <div class="ledrow"><span class="lbl">Text</span><span id="ledModeText" style="display:contents"></span></div>
+        <div class="ledrow"><span class="lbl">Animation</span><span id="ledModeAnim" style="display:contents"></span></div>
+        <div class="ledrow"><span class="lbl">Nur Effekt</span><span id="ledModeFx" style="display:contents"></span></div>
+        <div class="ledrow"><span class="lbl">Info</span><span id="ledModeInfo" style="display:contents"></span></div>
+        <p class="help">Die Auswahl wirkt sofort und bleibt, bis du etwas anderes wählst. Animationen und Effekte laufen ohne Text; Maus über einen Knopf zeigt, was passiert.</p>
+      </div>
+
+      <div class="ledstep" id="ledTextStep">
+        <h3>2 · Lauftext <span id="ledTextHint" class="pill" style="font-family:Varta,system-ui,sans-serif;font-size:13px;letter-spacing:0;vertical-align:3px"></span></h3>
+        <div class="ledrow"><span class="lbl">Inhalt</span><span id="ledParts" style="display:contents"></span></div>
+        <form class="ledrow" id="ledMsgF">
+          <label for="tick" class="lbl">Nachricht</label>
+          <input id="tick" maxlength="300" style="flex:1;min-width:240px" placeholder="z. B. Die Küche hat geöffnet – Schnitzel 9 €">
+          <button class="btn small primary">Übernehmen</button><button type="button" class="btn small" id="tickClr">Löschen</button>
+        </form>
+        <div class="ledrow"><span class="lbl">Farbe</span><span id="ledCol" style="display:contents"></span></div>
+        <div class="ledrow"><span class="lbl">Hintergrund</span><span id="ledBg" style="display:contents"></span></div>
+        <p class="help">Reihenfolge im Text: Nachricht, Aufrufe, letzte 6 Ergebnisse. Ohne Inhalt läuft nur der Hintergrund (bei „Keiner“ bleibt die Matrix dunkel). Neue Aufrufe und Ergebnisse kommen jeweils nach einem kompletten Durchlauf dazu.</p>
+      </div>
+
+      <div class="ledstep">
+        <h3>3 · Automatisch</h3>
+        <div class="ledrow"><button type="button" class="btn small" id="ledFinale" data-act="ledfinale" title="Sobald das Champions-Finale aufgerufen ist: Namen, Legs und Restpunkte groß, bei einer 180 die pumpende 180.">Finale live</button>
+          <span class="help" style="margin:0">zeigt während des Champions-Finales den Spielstand – hat Vorrang vor allem anderen</span></div>
+        <ul class="help" style="margin:4px 0 0;padding-left:18px">
+          <li>Beim Start der App läuft die Animation <b>SpVgg</b>.</li>
+          <li>Steht der Rising Star fest, startet <b>Käse</b> mit seinem Namen.</li>
+          <li>15 Sekunden nach dem Finale startet <b>Sieger</b> mit dem Namen des Turniersiegers.</li>
+          <li>Danach bleibt die Animation, bis du unter 1 etwas anderes wählst.</li>
+        </ul>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Verbindung</h2>
+      <div class="ledrow"><span class="lbl">Status</span><span id="m_status"></span><button type="button" class="btn small" id="m_test">Test senden</button></div>
+      <form id="mf" class="admin-only" style="margin-top:8px">
+        <label class="row"><input type="checkbox" id="m_on" class="chk"> LED-Matrix ansteuern</label>
+        <div class="row" style="align-items:flex-end"><div style="max-width:420px;flex:1"><label for="m_url">IP-Adresse der MagicMatrix</label><input id="m_url" placeholder="z. B. 192.168.10.50 oder magicmatrix.local" style="width:100%"></div>
+        <button class="btn primary">Speichern</button></div>
+      </form>
+      <p class="help" style="margin:10px 0 0">Den Lauftext gibt es auch für einen zweiten Bildschirm: <a href="/ticker" target="_blank">/ticker</a> · für andere Geräte <code>/api/ticker.txt</code></p>
+    </section>
+  </div>
+
+  <div id="v-se" class="hide">
+    <section class="card">
+      <h2>Turnierbetrieb</h2>
+      <form id="bf">
+        <label class="row"><input type="checkbox" id="s_auto" class="chk"> Spiele automatisch auf freie Boards aufrufen</label>
+        <p class="help">Wird ein Board frei, ruft die App sofort das nächste Spiel auf, dessen beide Spieler gerade nicht spielen oder schreiben. Ausgeschaltet ruft die Turnierleitung jedes Spiel selbst auf (Reiter Spielbetrieb → Board-Kachel → „Aufrufen“). Empfohlen: an.</p>
+        <label class="row"><input type="checkbox" id="s_conf" class="chk"> Ergebnisse von den Boards erst nach Freigabe werten</label>
+        <p class="help">Normalerweise zählt ein Ergebnis, sobald beide Spieler es am Tablet bestätigt haben. Eingeschaltet landet es zuerst gelb im Reiter Spielbetrieb unter „Meldungen zur Freigabe“ und zählt erst, wenn die Turnierleitung es freigibt. Mehr Kontrolle, aber die Turnierleitung muss ständig nachschauen. Empfohlen: aus.</p>
+        <p class="help" style="margin-left:0">Was der Infoscreen zeigt (Boards, einzelne Boards, Turnierbäume, QR-Code zur Zuschauerseite), stellt die Turnierleitung im Reiter <b>Infoscreen</b> ein, die LED-Matrix im gleichnamigen Reiter.</p>
+        <p><button class="btn primary">Speichern</button></p>
+      </form>
+    </section>
+    <section class="card admin-only">
+      <h2>Turnier</h2>
+      <form id="sf">
+        <label for="s_name">Name</label><input id="s_name" style="width:100%">
+        <div class="two">
+          <div><label for="s_boards">Boards</label><input id="s_boards" type="number" min="1" max="32"></div>
+          <div><label for="s_rounds">Vorrundenspiele je Spieler</label><input id="s_rounds" type="number" min="1" max="10"></div>
+          <div><label for="s_cs">Champions Finale</label><select id="s_cs"><option value="0">automatisch (32 ab 40 Spielern)</option><option value="16">16 Spieler</option><option value="32">32 Spieler</option><option value="64">64 Spieler</option></select></div>
+          <div><label for="s_sec">Infoscreen nach Turnierende: Sekunden je Ansicht</label><input id="s_sec" type="number" min="5" max="120"></div>
+        </div>
+        <label for="s_url">Öffentliche Adresse (steckt in den QR-Codes)</label><input id="s_url" style="width:100%" placeholder="z. B. http://192.168.10.10 oder https://turnier.example.de">
+        <p class="muted" style="font-size:14px;margin:4px 0 0" id="s_urlInfo"></p>
+        <div id="s_testBox" class="hide" style="margin-top:12px">
+          <label class="row"><input type="checkbox" id="s_test" class="chk"> Testmodus (Spiele simulieren)</label>
+          <p class="help">Blendet im Reiter Spielbetrieb Knöpfe ein, mit denen ein Programm die aufgerufenen Spiele Pfeil für Pfeil zu Ende spielt (1 Spiel, 10 Spiele, bis Vorrunde fertig, bis Turnierende). Nur zum Ausprobieren – im echten Turnier aus lassen. Nur möglich, weil dieser Server mit <code>DEMO=1</code> läuft.</p>
+        </div>
+        <p><button class="btn primary">Speichern</button></p>
+      </form>
+      <h3 style="margin-top:18px">Logo</h3>
+      <div class="row" style="align-items:center;gap:14px">
+        <img id="logoPrev" src="/static/img/logo.png" alt="Logo" style="width:72px;height:88px;object-fit:contain;background:#d4d5d1;border-radius:8px;padding:4px">
+        <div>
+          <p class="muted" style="margin:0 0 6px" id="logoInfo"></p>
+          <div class="row"><label class="btn" style="margin:0">Logo hochladen<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" class="hide"></label><button class="btn danger" id="logoReset" type="button">Standardlogo</button></div>
+        </div>
+      </div>
+      <p class="help">Erscheint oben auf Zuschauerseite, Infoscreen, Board-Tablets, Admin und auf den QR-Code-Blättern; offene Seiten tauschen es sofort aus. PNG, JPG, WebP oder SVG, höchstens 1 MB, am besten hochkant oder quadratisch mit durchsichtigem Hintergrund. Liegt als <code>logo.*</code> im Datenordner (nicht in der Sicherung enthalten). Das kleine Symbol im Browser-Tab bleibt gleich.</p>
+    </section>
+    <section class="card hide" id="docsCard">
+      <h2>Anleitungen (PDF)</h2>
+      <p class="muted">Zum Lesen, Drucken oder Weitergeben. Die Anleitung für die Turnierleitung gibt es auch oben über „Anleitung“.</p>
+      <div class="row" id="docsList"></div>
+    </section>
+    <section class="card">
+      <h2>QR-Codes für die Boards</h2>
+      <p class="muted">Jedes Board hat einen eigenen Code. Damit wird das Tablet des Boards eingerichtet; die Codes nicht aushängen. Pro Board bedient nur ein Gerät das Spiel (Reiter Spielbetrieb → Board-Kachel → „Gerät freigeben“, wenn ein Tablet getauscht wird). „Codes neu erzeugen“ macht alle gedruckten Board-Codes ungültig.</p>
+      <div class="row"><a class="btn primary" href="/qr" target="_blank">QR-Codes anzeigen</a><button class="btn danger admin-only" id="regen">Codes neu erzeugen</button></div>
+    </section>
+    <section class="card">
+      <h2>Sicherung</h2>
+      <p class="muted">Alle Funktionen gibt es auch als API (Swagger): <a href="/api/docs" target="_blank">/api/docs</a> – Anmeldung dort per „Authorize“ mit dem Passwort von Admin oder Turnierleitung (die Rolle bestimmt, was erlaubt ist).</p>
+      <div class="row"><a class="btn" href="/api/admin/export">Sicherung herunterladen</a>
+      <label class="btn admin-only" style="margin:0">Sicherung einspielen<input type="file" id="imp" accept="application/json" class="hide"></label></div>
+      <h3 style="margin-top:18px" class="admin-only">Zurücksetzen</h3>
+      <ul class="help admin-only" style="margin-left:0;padding-left:18px">
+        <li><b>Finalrunden verwerfen:</b> löscht Champions- und Rising-Stars-Baum mit allen Final-Ergebnissen. Spieler, Vorrunde, Tabelle und Stechen bleiben – danach wieder „Finalrunden erzeugen“.</li>
+        <li><b>Vorrunde verwerfen:</b> löscht Auslosung, alle Spiele und Ergebnisse (Vorrunde und Finale), Stechen und laufende Spiele an den Boards. Die Spielerliste mit Check-in bleibt – danach neu auslosen.</li>
+        <li><b>Turnierdaten löschen:</b> löscht zusätzlich alle Spieler und das Protokoll – für ein komplett neues Turnier. Einstellungen (Name, Adresse, Boards, Infoscreen, LED) und Board-Codes bleiben, die Tablets und gedruckten QR-Codes funktionieren weiter.</li>
+        <li>Alle drei lassen sich nicht rückgängig machen. Vorher „Sicherung herunterladen“; der Server legt außerdem alle 5 Minuten eine Kopie in <code>data/backups/</code> ab.</li>
+      </ul>
+      <div class="row admin-only"><button class="btn danger" id="rFin">Finalrunden verwerfen</button><button class="btn danger" id="rGrp">Vorrunde verwerfen</button><button class="btn danger" id="rAll">Turnierdaten löschen</button></div>
+    </section>
+    <p class="muted" id="verInfo" style="text-align:center;font-size:13px;margin:4px 0 0"></p>
+  </div>
+</main>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="df">
+  <h3 id="dTitle">Ergebnis</h3><p class="muted" id="dSub" style="margin-top:0"></p>
+  <div id="dBody"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn primary" id="dSave" value="ok">Speichern</button></div>
+</form></dialog>
+
+<script src="/static/js/common.js"></script>
+<script src="/static/js/ton.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const esc = T.esc;
+  let D = null, view = 'ov';
+  const phases = { setup: 'Anmeldung & Check-in', group: 'Vorrunde läuft', finals: 'Finalrunden laufen', done: 'Turnier beendet' };
+
+  async function act(name, body = {}, msg) {
+    try { const r = await T.api('/api/admin/' + name, body); if (msg) T.toast(msg); return r; }
+    catch (e) { if (e.status === 401) showLogin(); else T.toast(e.message, true); throw e; }
+  }
+  function showLogin() { $('app').classList.add('hide'); $('login').classList.remove('hide'); $('pw').focus(); }
+  $('lf').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try { await T.api('/api/login', { password: $('pw').value }); $('login').classList.add('hide'); start(); }
+    catch (err) { T.toast(err.message, true); }
+  });
+  $('logout').addEventListener('click', async () => { await T.api('/api/logout', {}); location.reload(); });
+
+  $('tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    view = b.dataset.v;
+    document.querySelectorAll('#tabs button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    ['ov', 'pl', 'gp', 'tb', 'fi', 'in', 'led', 'se'].forEach((k) => $('v-' + k).classList.toggle('hide', k !== view));
+  });
+
+  const allMatches = () => [
+    ...D.group.map((m) => ({ ...m, kind: 'legs', target: 2, label: `Vorrunde R${m.round} · Spiel ${m.num}` })),
+    ...D.finals.map((m) => ({ ...m, label: `${m.treeLabel} · ${m.roundName}${m.third ? '' : ' · ' + m.short}` })),
+  ];
+  const byId = (id) => allMatches().find((m) => m.id === id);
+  const resTxt = (m) => {
+    const r = m.result; if (!r) return '';
+    if (r.bye) return 'Freilos';
+    if (m.kind === 'shootout') return `${r.scoreA}:${r.scoreB}`;
+    const det = T.legsText(r) || ((r.restA || r.restB) ? `Rest ${r.restA}/${r.restB}` : '');
+    return `${r.legsA}:${r.legsB}${det ? ` <span class="dim">(${det})</span>` : ''}`;
+  };
+
+  // Details eines fertigen Spiels (Quelle, Uhrzeit, Schiri, Anwurf, Average)
+  const detailTxt = (m) => {
+    const d = m.detail; if (!d) return '';
+    const p = [];
+    if (d.at) p.push(new Date(d.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
+    if (d.via) p.push(d.via);
+    if (d.schiri) p.push('Schiri ' + d.schiri);
+    if (d.starter) p.push('Anwurf ' + (d.starter === 'a' ? m.a.name : m.b.name));
+    if (d.avgA != null) p.push(`Avg ${d.avgA.toFixed(1)} : ${d.avgB.toFixed(1)}`);
+    return p.map(esc).join(' · ');
+  };
+
+  // ----- Ergebnis-Dialog -----
+  let dlgMatch = null, dlgPre = null;
+  function openResult(id, pre) {
+    const m = byId(id); if (!m) return;
+    dlgMatch = m; dlgPre = pre || m.result || null;
+    $('dSave').disabled = false; $('dBody').oninput = null; $('dBody').onclick = null;
+    $('dTitle').textContent = `${m.a.name} – ${m.b.name}`;
+    $('dSub').innerHTML = esc(m.label) + (m.detail ? `<br><span style="font-size:14px">${detailTxt(m)}</span>` : '');
+    const r = dlgPre || {};
+    if (m.kind === 'shootout') {
+      $('dBody').innerHTML = `<div class="two"><div><label for="dsa">${esc(m.a.name)}</label><input id="dsa" type="number" min="0" max="900" value="${r.scoreA ?? ''}"></div>
+        <div><label for="dsb">${esc(m.b.name)}</label><input id="dsb" type="number" min="0" max="900" value="${r.scoreB ?? ''}"></div></div>`;
+    } else {
+      // Eine Zeile pro Leg: Sieger 0, Verlierer seine Restpunkte
+      const n = m.target * 2 - 1;
+      const rows = legRowsFrom(r, m.target);
+      let html = `<div class="legrows"><span></span><span class="h">${esc(m.a.name)}</span><span></span><span class="h">${esc(m.b.name)}</span><span></span>`;
+      for (let i = 0; i < n; i++) {
+        const [x, y] = rows[i] || ['', ''];
+        html += `<span>Leg ${i + 1}</span><input id="lr${i}a" type="number" inputmode="numeric" min="0" max="501" value="${x}" aria-label="Leg ${i + 1} Rest ${esc(m.a.name)}">
+          <span>:</span><input id="lr${i}b" type="number" inputmode="numeric" min="0" max="501" value="${y}" aria-label="Leg ${i + 1} Rest ${esc(m.b.name)}">
+          <button type="button" class="btn small x" data-clearleg="${i}" aria-label="Leg ${i + 1} löschen" title="Leg löschen">✕</button>`;
+      }
+      html += `</div><p class="legsum" id="legsum"></p>
+        <p class="muted" style="font-size:14px;margin-bottom:0">Sieger des Legs: <b>0</b>. Verlierer: seine Restpunkte. Nicht gespielte Legs leer lassen.${r.legsA != null && !r.legRests ? '<br><b>Reste pro Leg waren nicht erfasst</b> – bitte prüfen bzw. ergänzen.' : ''}</p>`;
+      $('dBody').innerHTML = html;
+      $('dBody').oninput = () => showLegSum(m);
+      $('dBody').onclick = (e) => {
+        const x = e.target.closest('[data-clearleg]'); if (!x) return;
+        const i = x.dataset.clearleg; $('lr' + i + 'a').value = ''; $('lr' + i + 'b').value = ''; showLegSum(m);
+      };
+      showLegSum(m);
+    }
+    $('dlg').showModal();
+  }
+
+  // Vorbelegung: gespeicherte Reste pro Leg, sonst aus Legstand und Gesamtrest (soweit eindeutig)
+  function legRowsFrom(r, target) {
+    if (Array.isArray(r.legRests)) return r.legRests.map((x) => [x[0], x[1]]);
+    if (r.legsA == null) return [];
+    const rows = [];
+    for (let i = 0; i < r.legsA; i++) rows.push([0, i === 0 ? r.restB : '']);
+    for (let i = 0; i < r.legsB; i++) rows.push([i === 0 ? r.restA : '', 0]);
+    return rows;
+  }
+
+  // Liest die Leg-Zeilen und prüft sie. Ergebnis {legsA, legsB, restA, restB, legRests} oder {error}
+  function readLegRows(m) {
+    const n = m.target * 2 - 1, t = m.target;
+    const legRests = []; let la = 0, lb = 0, gap = false;
+    for (let i = 0; i < n; i++) {
+      const xa = $('lr' + i + 'a').value.trim(), xb = $('lr' + i + 'b').value.trim();
+      if (xa === '' && xb === '') { gap = true; continue; }
+      if (gap) return { error: `Leg ${i + 1}: davor fehlt ein Leg.` };
+      if (la === t || lb === t) return { error: `Das Spiel war nach Leg ${i} schon entschieden – Leg ${i + 1} mit ✕ löschen.` };
+      if (xa === '' || xb === '') return { error: `Leg ${i + 1}: bitte beide Felder ausfüllen.` };
+      const a = Number(xa), b = Number(xb);
+      if (![a, b].every((v) => Number.isInteger(v) && v >= 0 && v <= 501)) return { error: `Leg ${i + 1}: Rest zwischen 0 und 501.` };
+      if ((a === 0) === (b === 0)) return { error: `Leg ${i + 1}: Genau einer hat 0 (der Sieger des Legs).` };
+      if (a === 0) la++; else lb++;
+      legRests.push([a, b]);
+    }
+    if (la !== t && lb !== t) return { error: `Noch nicht entschieden: Einer braucht ${t} Legs.` };
+    return { legsA: la, legsB: lb, restA: legRests.reduce((s, x) => s + x[0], 0), restB: legRests.reduce((s, x) => s + x[1], 0), legRests };
+  }
+
+  function showLegSum(m) {
+    const r = readLegRows(m), el = $('legsum');
+    el.classList.toggle('err', !!r.error);
+    el.textContent = r.error || `Ergebnis ${r.legsA}:${r.legsB} für ${r.legsA > r.legsB ? m.a.name : m.b.name} · Rest gesamt ${r.restA} : ${r.restB}`;
+    $('dSave').disabled = !!r.error;
+  }
+  $('df').addEventListener('submit', async (e) => {
+    if (e.submitter && e.submitter.value === 'cancel') return;
+    e.preventDefault();
+    const m = dlgMatch; const body = { matchId: m.id };
+    if (m.kind === 'shootout') { body.scoreA = Number($('dsa').value); body.scoreB = Number($('dsb').value); }
+    else { const r = readLegRows(m); if (r.error) { T.toast(r.error, true); return; } Object.assign(body, r); }
+    try { await act('result', body, 'Gespeichert'); $('dlg').close(); } catch (err) {}
+  });
+
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const id = b.dataset.id, a = b.dataset.act;
+    if (a === 'res') openResult(id);
+    if (a === 'clear' && confirm('Ergebnis wirklich löschen? Spätere Finalspiele, die davon abhängen, werden ungültig.')) act('clear', { matchId: id }, 'Ergebnis gelöscht');
+    if (a === 'uncall') act('uncall', { matchId: id }, 'Aufruf zurückgenommen');
+    if (a === 'call') { const sel = $('call-' + id) || document.querySelector(`[data-board-for="${id}"]`); const board = Number(b.dataset.board || (sel && sel.value)); if (board) act('call', { matchId: id, board }, `Auf Board ${board} aufgerufen`); }
+    if (a === 'confirm') act('confirm', { matchId: id }, 'Freigegeben');
+    if (a === 'editrep') { const m = byId(id); openResult(id, m.reported); }
+    if (a === 'reject') act('reject', { matchId: id }, 'Meldung verworfen');
+    if (a === 'ci') act('updatePlayer', { id, checkedIn: b.checked });
+    if (a === 'sub') act('updatePlayer', { id, sub: b.checked });
+    if (a === 'ren') { const p = D.players.find((x) => x.id === id); const n = prompt('Neuer Name', p.name); if (n) act('updatePlayer', { id, name: n }); }
+    if (a === 'del' && confirm('Spieler löschen?')) act('deletePlayer', { id });
+    if (a === 'draw' && confirm(`Jetzt ${D.players.filter((p) => p.checkedIn).length} eingecheckte Spieler auslosen und die Vorrunde starten?`)) act('draw', {}, 'Vorrunde ausgelost');
+    if (a === 'schiriset') { const v = $('schp-' + id).value; if (!v) return T.toast('Bitte einen Spieler wählen.', true); document.activeElement.blur(); act('setSchiri', { matchId: id, playerId: v }, 'Schiri gesetzt'); }
+    if (a === 'schiriname') { const v = $('schn-' + id).value.trim(); if (!v) return T.toast('Bitte einen Namen eintragen.', true); document.activeElement.blur(); act('setSchiri', { matchId: id, name: v }, 'Schiri gesetzt'); }
+    if (a === 'schirichange' && confirm('Schiri entfernen und neu wählen?')) act('setSchiri', { matchId: id }, 'Schiri entfernt – bitte neu wählen');
+    if (a === 'releaseboard' && confirm(`Tablet von Board ${b.dataset.board} freigeben? Das nächste Gerät, das die Board-Seite öffnet, bedient dann das Board.`)) act('releaseBoard', { board: Number(b.dataset.board) }, 'Gerät freigegeben');
+    if (a === 'resetlive' && confirm('Scoring dieses Spiels zurücksetzen? OK der Spieler, Los und alle Aufnahmen werden gelöscht.')) act('resetLive', { matchId: id }, 'Scoring zurückgesetzt');
+    if (a === 'tiesave') {
+      const scores = {}; for (const id of D.tie.next) scores[id] = $('tb-' + id).value === '' ? null : Number($('tb-' + id).value);
+      document.activeElement.blur(); act('tiebreak', { scores }, 'Stechen gespeichert');
+    }
+    if (a === 'tiereset' && confirm('Stechen zurücksetzen und neu werfen?')) act('tiebreakReset', {}, 'Stechen zurückgesetzt');
+    if (a === 'ledpart') { const k = b.dataset.k, cur = (D.settingsFull.tickerParts || {})[k] !== false; act('settings', { tickerParts: { [k]: !cur } }, `Lauftext: ${b.textContent} ${cur ? 'aus' : 'an'}`); }
+    if (a === 'ledcol') act('settings', { matrixColor: b.dataset.v }, 'Farbe: ' + b.title);
+    if (a === 'ledbg') act('settings', { matrixBg: b.dataset.v }, 'Hintergrund: ' + b.textContent);
+    if (a === 'ledfinale') act('settings', { matrixFinale: D.settingsFull.matrixFinale === false }, 'Finale live ' + (D.settingsFull.matrixFinale === false ? 'an' : 'aus'));
+    if (a === 'ledanim') (b.dataset.v ? act('matrixCreative', { animation: b.dataset.v }, `Animation ${b.textContent} läuft`) : act('matrixResume', {}, 'Lauftext läuft wieder')).catch(() => {});
+    if (a === 'ton') { const k = b.dataset.k, cur = (D.settingsFull.ton || {})[k] !== false; act('settings', { ton: { [k]: !cur } }, `Ton ${k === 'an' ? '' : (TON_KINDS.find((x) => x[0] === k) || [, k])[1] + ' '}${cur ? 'aus' : 'an'}`); }
+    if (a === 'bboards') {
+      // Board an-/abwählen; „Alle“ bzw. alle abgewählt = alle Boards
+      let sel = (D.settingsFull.beamerBoards || []).slice();
+      if (b.dataset.b === 'all') sel = [];
+      else { const n = Number(b.dataset.b); sel = sel.includes(n) ? sel.filter((x) => x !== n) : [...sel, n]; }
+      if (sel.length >= D.settings.boards) sel = [];
+      act('settings', { beamerBoards: sel }, sel.length ? `Infoscreen zeigt Board ${sel.sort((x, y) => x - y).join(', ')}` : 'Infoscreen zeigt alle Boards');
+    }
+    if (a === 'sndup') { sndKind = b.dataset.k; $('sndFile').click(); }
+    if (a === 'sndplay') { if (sndPreview) sndPreview.pause(); sndPreview = new Audio('/static/sounds/' + encodeURIComponent(b.dataset.f) + '?t=' + Date.now()); sndPreview.play().catch(() => T.toast('Abspielen nicht möglich.', true)); }
+    if (a === 'sndsynth') { if (sndPreview) sndPreview.pause(); Ton.synth(b.dataset.k); }
+    if (a === 'snddel' && confirm(`Sound ${b.dataset.f} löschen?`)) act('soundDelete', { file: b.dataset.f }, 'Sound gelöscht');
+    if (a === 'replaydraw') act('replayDraw', {}, 'Infoscreen zeigt die Auslosung');
+    if (a === 'beamer') act('settings', { beamerMode: b.dataset.mode }, 'Infoscreen: ' + (BEAMER_MODES.find(([m]) => m === b.dataset.mode) || [, ''])[1]);
+    if (a === 'demo') { const r = await act('demoPlay', { mode: b.dataset.mode }); if (r) T.toast(`${r.played} Spiel${r.played === 1 ? '' : 'e'} simuliert`); }
+    if (a === 'finals' && confirm('Vorrunde abschließen und Finalrunden erzeugen?')) act('finals', {}, 'Finalrunden erzeugt');
+  });
+
+  // ----- Rendering -----
+  const freeBoards = () => { const used = new Set([...D.group.filter((m) => m.status === 'called').map((m) => m.board), ...D.finals.filter((m) => m.board && !m.winner).map((m) => m.board)]); return Array.from({ length: D.settings.boards }, (_, i) => i + 1).filter((b) => !used.has(b)); };
+  const callable = () => {
+    const busy = new Set();
+    allMatches().filter((m) => m.board && !(m.result || m.winner)).forEach((m) => { busy.add(m.a && m.a.id); busy.add(m.b && m.b.id); if (m.live && m.live.schiriId) busy.add(m.live.schiriId); });
+    if (D.phase === 'group') return allMatches().filter((m) => m.status === 'pending' && m.a && m.b && !busy.has(m.a.id) && !busy.has(m.b.id));
+    return allMatches().filter((m) => m.tree && !m.waiting && !m.walkover && !m.winner && !m.board && m.a && m.b && !busy.has(m.a.id) && !busy.has(m.b.id));
+  };
+
+  function renderOverview() {
+    const g = D.group, done = g.filter((m) => m.status === 'done').length;
+    const fin = D.finals, fdone = fin.filter((m) => m.winner || m.walkover).length;
+    const checked = D.players.filter((p) => p.checkedIn).length;
+    let left = '', btn = '';
+    if (D.phase === 'setup') { left = `<div class="kpi">${checked} / ${D.players.length}</div><div class="muted">Spieler eingecheckt</div>`; btn = `<button class="btn primary" data-act="draw" ${checked < 4 ? 'disabled' : ''}>Auslosen & Vorrunde starten</button>`; }
+    else if (D.phase === 'group') {
+      const tieOpen = D.tie && !D.tie.resolved && done === g.length;
+      left = `<div class="kpi">${done} / ${g.length}</div><div class="muted">Vorrundenspiele fertig</div>`;
+      btn = tieOpen ? `<span class="pill warn">Erst Stechen um Platz ${D.tie.cut} (Reiter Tabelle)</span><button class="btn primary" disabled>Finalrunden erzeugen</button>`
+        : `<button class="btn primary" data-act="finals" ${done < g.length ? 'disabled' : ''}>Finalrunden erzeugen</button>`;
+    }
+    else { left = `<div class="kpi">${fdone} / ${fin.length}</div><div class="muted">Finalspiele fertig</div>`; btn = D.phase === 'done' ? '<span class="pill green">Turnier beendet</span>' : ''; }
+    $('statusCard').innerHTML = `<div>${left}</div><div class="row">${btn}</div>`
+      + (D.demo && D.settingsFull.testMode && D.role === 'admin' && (D.phase === 'group' || D.phase === 'finals') ? `<div class="demo"><b>TESTMODUS</b> – Spiele simulieren:
+        <button class="btn small" data-act="demo" data-mode="one">1 Spiel</button><button class="btn small" data-act="demo" data-mode="ten">10 Spiele</button>
+        ${D.phase === 'group' ? '<button class="btn small" data-act="demo" data-mode="group">Bis Vorrunde fertig</button>' : ''}
+        <button class="btn small" data-act="demo" data-mode="all">Bis Turnierende</button></div>` : '');
+
+    // Infoscreen: Status, Anzeige, Boards
+    {
+      const s = D.settingsFull, mode = s.beamerMode || 'boards', sel = (s.beamerBoards || []).filter((b) => b <= D.settings.boards);
+      $('scrModes').innerHTML = BEAMER_MODES.map(([m, l]) => {
+        // Turnierbäume ausgegraut, bis die Finalrunden erzeugt sind
+        const off = (m === 'cf' || m === 'rs') && !D.finals.some((x) => x.tree === m);
+        return `<button class="btn small ${mode === m ? 'primary' : ''}" data-act="beamer" data-mode="${m}" ${off ? 'disabled title="Erst nach „Finalrunden erzeugen“"' : ''}>${l}</button>`;
+      }).join('');
+      $('scrBoards').innerHTML = `<button class="btn small ${sel.length ? '' : 'primary'}" data-act="bboards" data-b="all">Alle</button>`
+        + Array.from({ length: D.settings.boards }, (_, i) => i + 1).map((b) => `<button class="btn small ${sel.includes(b) ? 'primary' : ''}" data-act="bboards" data-b="${b}" title="Board ${b} auf dem Infoscreen zeigen">${b}</button>`).join('');
+      $('scrBoardsRow').style.opacity = mode === 'boards' ? '' : '.5';
+      $('scrDrawRow').classList.toggle('hide', D.phase === 'setup');
+      const what = D.phase === 'setup' ? 'die <b>Begrüßung</b> – bis zur Auslosung, die Auswahl unter 1 wirkt erst danach' : D.phase === 'done' ? '<b>Siegertreppchen und Turnierbäume</b> im Wechsel (nach Turnierende automatisch)'
+        : mode === 'cf' ? 'den Turnierbaum <b>Champions</b>' : mode === 'rs' ? 'den Turnierbaum <b>Rising Stars</b>' : mode === 'qr' ? 'den <b>QR-Code</b> zur Zuschauerseite'
+        : sel.length ? `<b>Board ${sel.join(', ')}</b> groß` : '<b>alle Boards</b> mit Live-Stand';
+      $('scrNow').innerHTML = `Zeigt gerade ${what}. Adresse: <a href="/infoscreen" target="_blank">/infoscreen</a> (Doppelklick = Vollbild).`;
+      const ton = s.ton || {};
+      $('scrState').className = 'pill ' + (ton.an !== false ? 'green' : ''); $('scrState').textContent = ton.an !== false ? 'Ton an' : 'Ton aus';
+      // Offene Infoscreens mit Ton-Zustand am Gerät (melden sich alle 10 s)
+      const scr = D.screens || [];
+      const TS = { bereit: ['green', 'Ton bereit', 'Lautsprecher an, Browser hat Ton freigegeben'], klick: ['warn', 'wartet auf Klick', 'Am Infoscreen einmal auf die Seite klicken (oder Chrome mit --autoplay-policy=no-user-gesture-required starten)'], aus: ['', 'Lautsprecher aus', 'Am Infoscreen den Lautsprecher-Knopf oben rechts einschalten oder /infoscreen?ton=1 öffnen'] };
+      const dur = (n) => n < 60 ? `${n} s` : n < 3600 ? `${Math.round(n / 60)} min` : `${Math.floor(n / 3600)} h ${Math.round((n % 3600) / 60)} min`;
+      $('scrDev').innerHTML = `<span class="lbl">Verbunden</span>` + (scr.length
+        ? scr.map((x) => `<span class="pill ${TS[x.ton][0]}" title="${TS[x.ton][2]} · offen seit ${dur(x.s)}">${esc(x.ip || '?')} · ${TS[x.ton][1]}</span>`).join(' ')
+        : '<span class="dim">kein Infoscreen offen</span>');
+      const ready = scr.filter((x) => x.ton === 'bereit').length;
+      $('tonHint').className = ton.an !== false && scr.length && !ready ? 'pill warn' : 'pill hide';
+      $('tonHint').textContent = 'kein Infoscreen kann gerade Ton abspielen – siehe „Verbunden“ oben';
+    }
+    // LED-Matrix
+    {
+      const s = D.settingsFull, mx = D.matrix || {}, on = !!(s.matrixEnabled && s.matrixUrl);
+      const ANIM_NAMES = { spvgg: 'SpVgg', bull: 'Bull-Zoom', pin: 'Pfeil', kaese: 'Käse', sieger: 'Sieger', ip: 'Uhrzeit + IP', galactic: 'Raumfahrer', fire: 'Feuer', plasma: 'Plasma', stars: 'Sterne', rain: 'Matrix-Regen' };
+      const animName = mx.paused ? ANIM_NAMES[mx.paused] || 'Raumfahrer' : '';
+      const [cls, txt] = !on ? ['', 'aus'] : mx.finale ? ['green', 'Finale live'] : mx.paused ? ['warn', 'Animation ' + animName] : mx.lastError ? ['red', 'nicht erreichbar'] : mx.lastSent === '' ? ['', (s.matrixBg || 'none') === 'none' ? 'dunkel' : 'nur Hintergrund'] : mx.lastOk ? ['green', 'läuft'] : ['', 'wartet'];
+      $('ledState').className = 'pill ' + cls; $('ledState').textContent = txt;
+      $('ledState').title = mx.lastError ? 'Fehler: ' + mx.lastError : mx.lastOk ? 'Zuletzt gesendet: ' + new Date(mx.lastOk).toLocaleTimeString('de-DE') : '';
+      $('ledNow').innerHTML = !on ? (D.role === 'admin' ? 'Ist ausgeschaltet – einschalten unten unter <b>Verbindung</b>.' : 'Ist ausgeschaltet (der Admin schaltet sie unter Verbindung ein).')
+        : mx.finale ? 'Zeigt gerade das <b>Champions-Finale live</b> (Legs, Restpunkte, 180). 15 Sekunden nach Spielende startet die Sieger-Animation.'
+        : mx.paused ? `Zeigt gerade <b>${animName}</b>.`
+        : mx.lastSent === '' || (mx.lastSent == null && !D.ticker) ? ((s.matrixBg || 'none') === 'none' ? 'Zeigt gerade keinen Text und keinen Hintergrund (dunkel).' : 'Zeigt gerade keinen Text, nur den Hintergrund.') + ' Für Text: unter 2 Nachricht eintragen oder Inhalt einschalten.'
+        : `Läuft gerade: <span style="color:var(--ink)">${esc(mx.lastSent || D.ticker)}</span>`;
+      if (document.activeElement !== $('tick')) $('tick').value = s.tickerMessage || '';
+      const COLS = [['auto', 'Wechselnd', ''], ['#FFFFFF', 'Weiß', '#fff'], ['#1E4FC6', 'Vereinsblau', '#1e4fc6'], ['#3A6AE6', 'Hellblau', '#3a6ae6'], ['#FF8000', 'Orange', '#ff8000'], ['#00FF00', 'Grün', '#00ff00'], ['#FF0000', 'Rot', '#ff0000']];
+      const BGS = [['none', 'Keiner'], ['stars', 'Sterne'], ['galactic', 'Galaktisch'], ['rain', 'Matrix-Regen'], ['fire', 'Feuer'], ['plasma', 'Plasma']];
+      const col = String(s.matrixColor || 'auto').toUpperCase(), bg = s.matrixBg || 'none';
+      $('ledCol').innerHTML = COLS.map(([v, l, c]) => `<button type="button" class="btn small ${col === v.toUpperCase() ? 'primary' : ''}" data-act="ledcol" data-v="${v}" title="${l}" ${on ? '' : 'disabled'}>${c ? `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px #0006"></span>` : '🌈 '}${l}</button>`).join('');
+      $('ledBg').innerHTML = BGS.map(([v, l]) => `<button type="button" class="btn small ${bg === v ? 'primary' : ''}" data-act="ledbg" data-v="${v}" ${on ? '' : 'disabled'}>${l}</button>`).join('');
+      const tp = s.tickerParts || {};
+      $('ledParts').innerHTML = [['nachricht', 'Eigene Nachricht', 'Deine Nachricht aus dem Feld darüber'], ['aufrufe', 'Aufrufe', 'Welche Spiele gerade an welchem Board laufen (mit Schiri)'], ['ergebnisse', 'Ergebnisse', 'Die letzten 6 Ergebnisse']]
+        .map(([k, l, t]) => `<button type="button" class="btn small ${tp[k] !== false ? 'primary' : ''}" data-act="ledpart" data-k="${k}" title="${t}">${l}</button>`).join('');
+      // 1 · Was zeigt die Matrix: Lauftext, Turnier-Animationen oder reine Effekte (die laufende ist markiert)
+      const ANIMS = [['spvgg', 'SpVgg', 'Wappen, Dartscheibe, drei Pfeile in die Triple 20, „180!“, Vereinsname'], ['bull', 'Bull-Zoom', 'Flug in die Scheibe bis ins Bull, dann wächst das Wappen heraus'],
+        ['pin', 'Pfeil', 'Ein Pfeil nagelt den Turniernamen fest, der Text wackelt nach'], ['kaese', 'Käse', '„dr Käs“: Käselaib rollt herein, Löcher ploppen auf, „Rising Star“ mit Namen (vorher steht „dr Käs!“ da)'],
+        ['sieger', 'Sieger', 'Pokal steigt auf, Feuerwerk, „Turniersieger“ mit Namen (vorher steht „Wer wird es?“ da)']];
+      const FX = [['galactic', 'Raumfahrer', 'Raumfahrer im Weltall'], ['fire', 'Feuer', ''], ['plasma', 'Plasma', ''], ['stars', 'Sterne', ''], ['rain', 'Matrix-Regen', '']];
+      const run = mx.paused === true ? 'galactic' : mx.paused || '';
+      const ab = ([v, l, t]) => `<button type="button" class="btn small ${run === v ? 'primary' : ''}" data-act="ledanim" data-v="${v}" title="${t}" ${on ? '' : 'disabled'}>${l}</button>`;
+      $('ledModeText').innerHTML = `<button type="button" class="btn small ${run ? '' : 'primary'}" data-act="ledanim" data-v="" title="Lauftext mit Inhalt, Farbe und Hintergrund aus Schritt 2" ${on ? '' : 'disabled'}>▶ Lauftext</button>`;
+      $('ledModeAnim').innerHTML = ANIMS.map(ab).join('');
+      $('ledModeFx').innerHTML = FX.map(ab).join('');
+      $('ledModeInfo').innerHTML = ab(['ip', 'Uhrzeit + IP', 'Startbild der Matrix: ctorfab.com, Uhrzeit und ihre IP (zum Finden im WLAN)']);
+      // 2 · Lauftext: abgeblendet, solange eine Animation läuft (bleibt aber einstellbar)
+      const idle = on && (!!run || !!mx.finale);
+      $('ledTextStep').classList.toggle('idle', idle);
+      $('ledTextHint').className = idle ? 'pill warn' : 'pill hide';
+      $('ledTextHint').textContent = mx.finale ? 'läuft nach dem Finale' : idle ? 'läuft gerade nicht – unter 1 „▶ Lauftext“ wählen' : '';
+      $('ledFinale').className = 'btn small' + (s.matrixFinale !== false ? ' primary' : ''); $('ledFinale').disabled = !on;
+      $('m_test').disabled = !on;
+    }
+    // Durchsage auf die LED-Matrix nur, wenn sie eingeschaltet ist (Reiter LED-Matrix → Verbindung)
+    const ledOn = !!(D.settingsFull.matrixEnabled && D.settingsFull.matrixUrl);
+    $('dsLed').disabled = !ledOn; if (!ledOn) $('dsLed').checked = false;
+    $('dsLedL').style.opacity = ledOn ? '' : '.5';
+    $('dsLedL').title = ledOn ? 'Text läuft einmal über die LED-Matrix' : 'LED-Matrix ist aus (Reiter LED-Matrix → Verbindung)';
+    // Ton: Hauptschalter und Anlässe in Gruppen (abgeblendet, wenn der Ton ganz aus ist)
+    const ton = D.settingsFull.ton || {}, tonOn = ton.an !== false;
+    $('tonMain').innerHTML = `<button class="btn small ${tonOn ? 'primary' : ''}" data-act="ton" data-k="an">${tonOn ? 'An' : 'Aus'}</button>`;
+    const tb = (keys) => TON_KINDS.filter(([k]) => keys.includes(k)).map(([k, l, t]) => `<button class="btn small ${ton[k] !== false ? 'primary' : ''}" data-act="ton" data-k="${k}" title="${t}" ${tonOn ? '' : 'disabled'}>${l}</button>`).join('');
+    $('tonWurf').innerHTML = tb(['s180', 'bull', 'highfinish', 'matchdart', 'bust']);
+    $('tonEnde').innerHTML = tb(['sieg', 'sieger']);
+    $('tonAnsage').innerHTML = tb(['aufrufe', 'erinnerung', 'auslosung', 'durchsage']);
+    document.querySelectorAll('#tonStep .tonsub').forEach((r) => { r.style.opacity = tonOn ? '' : '.5'; });
+    const dsOff = !tonOn || ton.durchsage === false;
+    $('dsHint').className = dsOff ? 'pill warn' : 'pill hide';
+    $('dsHint').textContent = !tonOn ? 'Ton ist aus – die Infoscreens sprechen nicht' : dsOff ? 'Ansage „Durchsage“ ist aus – die Infoscreens sprechen nicht' : '';
+
+    const reps = allMatches().filter((m) => m.reported && !(m.result || m.winner));
+    $('repSec').classList.toggle('hide', !reps.length);
+    $('reps').innerHTML = reps.map((m) => { const r = m.reported; const t = m.kind === 'shootout' ? `${r.scoreA}:${r.scoreB}` : `${r.legsA}:${r.legsB} (Rest ${r.restA}/${r.restB})`;
+      return `<div class="card rep row" style="justify-content:space-between"><div><b>${esc(m.a.name)} – ${esc(m.b.name)}</b><div class="muted">Board ${r.board} meldet <b>${t}</b> · ${esc(m.label)}</div></div>
+      <div class="row"><button class="btn ok small" data-act="confirm" data-id="${m.id}">Freigeben</button><button class="btn small" data-act="editrep" data-id="${m.id}">Ändern</button><button class="btn danger small" data-act="reject" data-id="${m.id}">Verwerfen</button></div></div>`; }).join('');
+
+    const cands = callable();
+    const out = [];
+    for (let b = 1; b <= D.settings.boards; b++) {
+      const m = allMatches().find((x) => x.board === b && !(x.result || x.winner) && (x.status ? x.status === 'called' : true));
+      if (m) {
+        const since = m.calledAt ? Math.round((Date.now() - m.calledAt) / 60000) : null;
+        const L = m.live;
+        out.push(`<div class="bcard ${m.reported ? 'rep' : ''} ${L && !L.schiri ? 'noschiri' : ''}"><div class="h"><b>Board ${b}</b><span class="dim">${since != null ? since + ' min' : ''}</span></div>
+          <div class="muted" style="font-size:14px">${esc(m.label)}</div><div style="font-weight:700">${esc(m.a.name)}<br><span class="dim" style="font-weight:400">gegen</span><br>${esc(m.b.name)}</div>
+          ${L ? liveHTML(m) + schiriHTML(m) : ''}
+          ${deviceHTML(b)}
+          <div class="row"><button class="btn primary small" data-act="res" data-id="${m.id}">Ergebnis</button><button class="btn small" data-act="uncall" data-id="${m.id}">Zurückziehen</button>
+          ${L && L.starter ? `<button class="btn small danger" data-act="resetlive" data-id="${m.id}">Scoring zurücksetzen</button>` : ''}</div></div>`);
+      } else {
+        out.push(`<div class="bcard"><div class="h"><b>Board ${b}</b><span class="pill">frei</span></div>${deviceHTML(b)}
+          ${cands.length ? `<select aria-label="Spiel für Board ${b}" id="bsel-${b}">${cands.slice(0, 20).map((c) => `<option value="${c.id}">${esc(c.a.name)} – ${esc(c.b.name)} · ${esc(c.label)}</option>`).join('')}</select>
+          <button class="btn small" data-act="call" data-board="${b}" data-id="" id="bcall-${b}">Aufrufen</button>` : '<div class="dim">Kein Spiel bereit</div>'}</div>`);
+      }
+    }
+    const ae = document.activeElement;
+    if (ae && $('boards').contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) { /* Eingabe läuft – Boards beim nächsten Update */ }
+    else $('boards').innerHTML = out.join('');
+    for (let b = 1; b <= D.settings.boards; b++) {
+      const s = $('bsel-' + b), c = $('bcall-' + b);
+      if (s && c) { c.dataset.id = s.value; s.addEventListener('change', () => { c.dataset.id = s.value; }); }
+    }
+    $('queue').innerHTML = cands.slice(0, 8).map((m) => T.matchHTML(m, { label: esc(m.label) })).join('') || '<p class="muted">Keine wartenden Spiele.</p>';
+  }
+
+  // Gekoppeltes Tablet je Board (nur ein Gerät darf ein Board bedienen)
+  function deviceHTML(b) {
+    const lk = (D.boardLocks || {})[b];
+    if (lk == null) return '<div class="dim" style="font-size:13px">Kein Tablet gekoppelt</div>';
+    const s = typeof lk === 'number' ? lk : lk.s, ip = typeof lk === 'object' && lk.ip ? ` · IP ${esc(lk.ip)}` : '';
+    const t = s < 60 ? `vor ${s} s` : `vor ${Math.round(s / 60)} min`;
+    return `<div style="font-size:13px" class="${s > 180 ? 'dim' : ''}">Tablet gekoppelt${ip} · aktiv ${t} <button class="btn small" data-act="releaseboard" data-board="${b}" style="min-height:26px;padding:1px 8px">Gerät freigeben</button></div>`;
+  }
+
+  // Live-Stand eines laufenden Spiels für die Board-Kachel
+  function liveHTML(m) {
+    const L = m.live, A = esc(m.a.name), B = esc(m.b.name);
+    if (!L.starter) return `<div class="live">Begrüßung: ${A} ${L.ok.a ? '✓' : '…'} · ${B} ${L.ok.b ? '✓' : '…'}${L.ok.a && L.ok.b ? ' – wartet aufs Los' : ''}</div>`;
+    if (L.done) { const e = L.endOk || {}; return `<div class="live" style="color:var(--warn)">Spiel aus – Bestätigung am Tablet: ${A} ${e.a ? '✓' : '…'} · ${B} ${e.b ? '✓' : '…'}</div>`; }
+    const who = L.toThrow === 'a' ? A : B;
+    if (m.kind === 'shootout') return `<div class="live"><b>${L.scoreA} : ${L.scoreB}</b> · Aufnahmen ${L.countA}/${L.countB}${L.extra ? ' · Stechen' : ''}<br>▶ ${who} wirft</div>`;
+    const last = (x) => (x == null ? '–' : x);
+    return `<div class="live"><b>${L.restA} : ${L.restB}</b> · Legs ${L.legsA}:${L.legsB}<br>▶ ${who} wirft · letzte ${last(L.last.a)} / ${last(L.last.b)}</div>`;
+  }
+
+  // Schiri anzeigen bzw. setzen (Spieler, die gerade frei sind, oder freier Name)
+  function schiriHTML(m) {
+    const L = m.live;
+    if (L.schiri) return `<div style="font-size:14px">Schiri: <b>${esc(L.schiri)}</b> <button class="btn small" data-act="schirichange" data-id="${m.id}" style="min-height:28px;padding:2px 8px">ändern</button></div>`;
+    const busy = new Set();
+    allMatches().filter((x) => x.board && !(x.result || x.winner)).forEach((x) => { busy.add(x.a && x.a.id); busy.add(x.b && x.b.id); if (x.live && x.live.schiriId) busy.add(x.live.schiriId); });
+    const free = D.players.filter((p) => p.startNr && !busy.has(p.id)).sort((x, y) => x.name.localeCompare(y.name, 'de'));
+    return `<div style="font-size:14px;color:var(--warn);font-weight:700">Schiri fehlt</div>
+      <div class="sch"><select id="schp-${m.id}" aria-label="Schiri wählen"><option value="">– freien Spieler wählen –</option>${free.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
+      <button class="btn small" data-act="schiriset" data-id="${m.id}">Setzen</button>
+      <input id="schn-${m.id}" placeholder="oder Name, z. B. Orga-Team" aria-label="Schiri-Name"><button class="btn small" data-act="schiriname" data-id="${m.id}">Setzen</button></div>`;
+  }
+
+  function renderPlayers() {
+    const q = $('plq').value.trim().toLowerCase();
+    const setup = D.phase === 'setup';
+    $('plCount').textContent = `Spieler (${D.players.length}, ${D.players.filter((p) => p.checkedIn).length} eingecheckt)`;
+    $('allIn').disabled = $('allOut').disabled = !setup;
+    $('addBtn').disabled = !setup;
+    const rows = D.players.filter((p) => !q || p.name.toLowerCase().includes(q)).sort((a, b) => (a.startNr || 999) - (b.startNr || 999) || a.name.localeCompare(b.name, 'de'));
+    $('plTable').innerHTML = `<tr><th class="n">Nr</th><th>Name</th><th>Check-in</th><th>Ersatz</th><th></th></tr>` + rows.map((p) => `<tr>
+      <td class="n">${p.startNr || ''}</td><td>${esc(p.name)}</td>
+      <td><input type="checkbox" class="chk" data-act="ci" data-id="${p.id}" ${p.checkedIn ? 'checked' : ''} ${setup ? '' : 'disabled'} aria-label="${esc(p.name)} eingecheckt"></td>
+      <td><input type="checkbox" class="chk" data-act="sub" data-id="${p.id}" ${p.sub ? 'checked' : ''} ${setup ? '' : 'disabled'} aria-label="${esc(p.name)} ist Ersatzspieler"></td>
+      <td class="n"><button class="btn small" data-act="ren" data-id="${p.id}">Umbenennen</button>${setup ? `<button class="btn danger small" data-act="del" data-id="${p.id}">Löschen</button>` : ''}</td></tr>`).join('');
+  }
+
+  function matchRow(m) {
+    const done = !!(m.result || m.winner);
+    const st = m.walkover ? '<span class="pill">Freilos</span>' : done ? '<span class="pill green">fertig</span>' : m.board ? `<span class="pill blue">Board ${m.board}</span>` : m.waiting ? '<span class="pill">wartet</span>' : '<span class="pill">offen</span>';
+    const fb = freeBoards();
+    let btns = '';
+    if (!m.walkover && !(m.result && m.result.bye) && m.a && m.b && !m.waiting) {
+      btns += `<button class="btn small primary" data-act="res" data-id="${m.id}">${done ? 'Ändern' : 'Ergebnis'}</button>`;
+      if (done) btns += `<button class="btn small danger" data-act="clear" data-id="${m.id}">Löschen</button>`;
+      else if (m.board) btns += `<button class="btn small" data-act="uncall" data-id="${m.id}">Zurückziehen</button>`;
+      else if (fb.length) btns += `<select id="call-${m.id}" aria-label="Board wählen">${fb.map((b) => `<option>${b}</option>`).join('')}</select><button class="btn small" data-act="call" data-id="${m.id}">Aufrufen</button>`;
+    }
+    const det = detailTxt(m);
+    // Sieger fett mit Haken, Verlierer grau
+    const r = m.result;
+    const aw = m.winner ? m.winner === (m.a && m.a.id) : r ? (m.kind === 'shootout' ? r.scoreA > r.scoreB : r.legsA > r.legsB) : null;
+    const nm = (p, isA) => (aw == null || !p ? esc(T.name(p)) : aw === isA ? `<b>✓ ${esc(p.name)}</b>` : `<span class="dim">${esc(p.name)}</span>`);
+    return `<tr><td>${esc(m.short || ('R' + m.round + ' · ' + m.num))}</td><td>${nm(m.a, true)}</td><td>${nm(m.b, false)}</td><td class="n">${resTxt(m)}${det ? `<div class="dim" style="font-size:12px;white-space:normal">${det}</div>` : ''}</td><td>${st}</td><td class="n">${btns}</td></tr>`;
+  }
+  const head = '<tr><th>Spiel</th><th>Spieler 1</th><th>Spieler 2</th><th class="n">Ergebnis</th><th>Status</th><th></th></tr>';
+
+  function renderGroup() {
+    const q = $('gq').value.trim().toLowerCase();
+    const rows = D.group.filter((m) => !q || [m.a, m.b].some((p) => p && p.name.toLowerCase().includes(q)));
+    $('gpTable').innerHTML = rows.length ? head + rows.map((m) => matchRow({ ...m, kind: 'legs', target: 2 })).join('') : '<tr><td class="muted">Noch nicht ausgelost.</td></tr>';
+  }
+  function renderTable() {
+    const rows = D.standings, cut = D.champCut;
+    const done = D.group.filter((m) => m.status === 'done').length;
+    $('tbTable').innerHTML = rows.length ? T.standingsHTML(rows, cut) : '<p class="muted">Die Tabelle erscheint nach der Auslosung.</p>';
+    const ranked = rows.filter((r) => r.rank).length;
+    renderTie();
+    $('tbInfo').textContent = !rows.length ? '' : `${done} / ${D.group.length} Spiele · ${D.champSize ? '' : 'voraussichtlich '}Champions Top ${Math.min(cut, ranked)} · Rising Stars ${Math.max(0, ranked - cut)}`;
+  }
+
+  function renderTie() {
+    const t = D.tie, box = $('tieBox');
+    if (!t) { box.innerHTML = ''; return; }
+    if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; // nicht beim Tippen neu zeichnen
+    const nm = (id) => esc(t.names[id]);
+    const hist = t.rounds.map((r, i) => `<div class="muted" style="font-size:14px">${i + 1}. Durchgang: ${Object.entries(r.scores).map(([id, v]) => `${nm(id)} ${v}`).join(' · ')}</div>`).join('');
+    const groupDone = D.group.every((m) => m.status === 'done');
+    let body;
+    if (t.resolved) {
+      body = `<b>Stechen entschieden.</b> Weiter ins Champions Finale: ${t.order.slice(0, t.free).map(nm).join(', ')}. Rising Stars: ${t.order.slice(t.free).map(nm).join(', ')}.${hist}
+        ${D.champSize ? '' : '<div style="margin-top:8px"><button class="btn small danger" data-act="tiereset">Stechen zurücksetzen</button></div>'}`;
+    } else {
+      body = `<b>Stechen um Platz ${t.from}–${t.to}:</b> ${t.free} Platz${t.free > 1 ? 'e' : ''} im Champions Finale für ${t.ids.length} Spieler mit gleicher Bilanz.
+        Je <b>3 Pfeile</b>, die höhere Summe kommt weiter.${groupDone ? '' : ' <span class="muted">(Noch nicht alle Vorrundenspiele fertig – die Gleichen können sich noch ändern.)</span>'}${hist}
+        <div class="two" style="margin-top:8px">${t.next.map((id) => `<div><label for="tb-${id}">${nm(id)}</label><input id="tb-${id}" type="number" inputmode="numeric" min="0" max="180" style="width:100%"></div>`).join('')}</div>
+        <p style="margin-bottom:0"><button class="btn primary" data-act="tiesave">${t.rounds.length ? (t.rounds.length + 1) + '. Durchgang speichern' : 'Stechen speichern'}</button></p>`;
+    }
+    box.innerHTML = `<div class="card" style="border-color:var(--warn);margin-bottom:12px">${body}</div>`;
+  }
+
+  function renderFinals() {
+    ['cf', 'rs'].forEach((t) => {
+      const ms = D.finals.filter((m) => m.tree === t).sort((a, b) => a.roundIdx - b.roundIdx || (a.third - b.third) || a.idx - b.idx);
+      $(t + 'Table').innerHTML = ms.length ? head + ms.map(matchRow).join('') : '<tr><td class="muted">Noch nicht erzeugt.</td></tr>';
+    });
+  }
+  function renderSettings() {
+    const s = D.settingsFull;
+    if (document.activeElement && document.activeElement.closest('#sf')) return;
+    $('verInfo').textContent = D.version && D.version !== 'dev' ? `Version ${D.version}${D.versionDate ? ' vom ' + new Date(D.versionDate + 'T12:00').toLocaleDateString('de-DE') : ''}` : 'Version: Entwicklungsstand (ohne Versionsangabe gebaut)';
+    $('s_name').value = s.name; $('s_boards').value = s.boards; $('s_rounds').value = s.groupRounds; $('s_cs').value = String(s.championsSize || 0);
+    $('s_testBox').classList.toggle('hide', !D.demo); $('s_test').checked = !!s.testMode;
+    $('s_sec').value = s.beamerSeconds; $('s_url').value = s.publicUrl || '';
+    $('s_urlInfo').textContent = `Aktuell in den QR-Codes: ${D.base}` + (s.publicUrl ? '' : D.envPublicUrl ? ' (aus PUBLIC_URL)' : ' (automatisch erkannt – hinter einem Proxy hier die echte Adresse eintragen)');
+    if (!(document.activeElement && document.activeElement.closest('#bf'))) { $('s_auto').checked = s.autoCall; $('s_conf').checked = s.requireConfirm; }
+    $('s_rounds').disabled = D.phase !== 'setup'; $('s_cs').disabled = !!D.champSize;
+    if (!(document.activeElement && document.activeElement.closest('#mf'))) {
+      $('m_on').checked = !!s.matrixEnabled; $('m_url').value = s.matrixUrl || '';
+    }
+    const mx = D.matrix || {};
+    $('m_status').textContent = !s.matrixEnabled || !s.matrixUrl ? 'aus' : mx.lastError ? 'nicht erreichbar – ' + mx.lastError : mx.lastOk ? `${s.matrixUrl} · zuletzt gesendet ${new Date(mx.lastOk).toLocaleTimeString('de-DE')}` : `${s.matrixUrl} · noch nichts gesendet`;
+  }
+
+  const ROLES = { admin: 'Admin', leitung: 'Turnierleitung' };
+  // Infoscreen-Ansichten (Champions/Rising Stars ausgegraut, bis die Finalrunden erzeugt sind)
+  const TON_KINDS = [
+    ['s180', '180', 'Sound bei einer 180'],
+    ['bull', 'Bull-Finish', 'Sound beim Finish auf Bull'],
+    ['highfinish', 'High Finish', 'Sound beim Finish ab 100'],
+    ['matchdart', 'Matchdarts', 'Dezenter Ton, wenn der Spieler am Wurf mit einem Finish das Spiel gewinnen kann (einmal je Leg)'],
+    ['bust', 'Bust', 'Sound beim Überwerfen, wenn noch 60 oder mehr übrig waren'],
+    ['sieg', 'Spielende', 'Gong und Ansage des Siegers am Spielende'],
+    ['sieger', 'Turniersieg', 'Fanfare und Ansage von Champion und Rising Star'],
+    ['aufrufe', 'Aufrufe', 'Board-Aufrufe ansagen: Board, Spieler, Schiri'],
+    ['erinnerung', 'Erinnerung', 'Nach 3 und 6 Minuten erinnern, wenn am Tablet noch niemand bestätigt hat'],
+    ['auslosung', 'Auslosung', 'Startnummern und Namen bei der Auslosung ansagen (die Animation dauert dann länger)'],
+    ['durchsage', 'Durchsage', 'Durchsagen aus Schritt 3 sprechen (die LED-Matrix ist davon unabhängig)'],
+  ];
+  // Sounds je Anlass (Dateiname = Anlass): hochladen, probehören, löschen
+  const SOUND_KINDS = [['180', '180', 'bei einer 180, ca. 2–4 s'], ['bull', 'Bull-Finish', 'Finish auf Bull'], ['highfinish', 'High Finish', 'Finish ab 100'],
+    ['matchdart', 'Matchdart', 'Spieler kann mit einem Finish das Spiel gewinnen – dezent'], ['bust', 'Bust', 'Überworfen bei Rest ab 60'],
+    ['sieg', 'Spielende', 'vor der Ansage des Siegers'], ['sieger', 'Turniersieg', 'vor der Ansage des Champions'], ['aufruf', 'Gong', 'vor Board-Aufrufen, Erinnerungen und Durchsagen']];
+  let sndPreview = null, sndKind = null;
+  function renderSounds() {
+    const list = D.sounds || [];
+    const kb = (n) => n < 1024 * 100 ? (n / 1024).toFixed(0) + ' KB' : (n / 1048576).toFixed(2).replace('.', ',') + ' MB';
+    $('sndTable').innerHTML = '<tr><th>Anlass</th><th>Dateien</th><th></th></tr>' + SOUND_KINDS.map(([k, l, t]) => {
+      const fs = list.filter((x) => x.kind === k);
+      const files = fs.length ? fs.map((x) => `<span class="row" style="display:inline-flex;gap:4px;margin:2px 10px 2px 0">
+          <button class="btn small" data-act="sndplay" data-f="${esc(x.file)}" title="Probehören (hier im Browser)" style="min-height:26px;padding:1px 8px">▶</button>${esc(x.file)} <span class="dim">${kb(x.size)}${x.src === 'image' ? ' · im Image' : ''}</span>
+          ${x.src === 'upload' ? `<button class="btn small danger" data-act="snddel" data-f="${esc(x.file)}" title="Löschen" style="min-height:26px;padding:1px 8px">✕</button>` : ''}</span>`).join('')
+        : '';
+      const synth = `<span class="row" style="display:inline-flex;gap:4px;margin:2px 0"><button class="btn small" data-act="sndsynth" data-k="${k}" title="Ersatzton probehören (spielt, wenn keine Datei da ist)" style="min-height:26px;padding:1px 8px">▶</button><span class="dim">${fs.length ? 'Ersatzton (gerade nicht benutzt)' : 'Ersatzton – keine Datei hochgeladen'}</span></span>`;
+      return `<tr><td><b>${l}</b><div class="dim" style="font-size:13px">${t}</div></td><td>${files}${fs.length ? '<br>' : ''}${synth}</td><td style="text-align:right"><button class="btn small" data-act="sndup" data-k="${k}">MP3 hochladen</button></td></tr>`;
+    }).join('');
+  }
+  $('sndFile').addEventListener('change', async () => {
+    const f = $('sndFile').files[0]; $('sndFile').value = '';
+    if (!f || !sndKind) return;
+    if (f.size > 1048576) return T.toast('Datei zu groß (höchstens 1 MB).', true);
+    const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(f); });
+    act('soundUpload', { kind: sndKind, data }).then((r) => T.toast(`Gespeichert als ${r.file}`)).catch(() => {});
+  });
+  const DOC_ORDER = ['Turnierleitung', 'Schiri', 'Teilnehmer', 'Installation'];
+  function renderDocs() {
+    const list = D.anleitungen || [];
+    const key = (f) => f.replace(/^Anleitung-|\.pdf$/g, '');
+    const rank = (f) => { const i = DOC_ORDER.indexOf(key(f)); return i < 0 ? 99 : i; };
+    $('helpLink').classList.toggle('hide', !list.includes('Anleitung-Turnierleitung.pdf'));
+    $('docsCard').classList.toggle('hide', !list.length);
+    $('docsList').innerHTML = list.slice().sort((a, b) => rank(a) - rank(b))
+      .map((f) => `<a class="btn${key(f) === 'Turnierleitung' ? ' primary' : ''}" href="/anleitung/${esc(f)}" target="_blank">${esc(key(f))}</a>`).join('');
+  }
+  function renderLogo() {
+    const l = D.logo || {};
+    $('logoInfo').textContent = l.custom ? `Eigenes Logo (${String(l.type).toUpperCase()}, ${Math.max(1, Math.round(l.size / 1024))} KB)` : 'Standardlogo der SpVgg Leidringen';
+    $('logoReset').classList.toggle('hide', !l.custom);
+    const src = '/static/img/logo.png?v=' + (l.at || 0);
+    if ($('logoPrev').getAttribute('src') !== src) $('logoPrev').src = src;
+  }
+  $('logoFile').addEventListener('change', async () => {
+    const f = $('logoFile').files[0]; $('logoFile').value = '';
+    if (!f) return;
+    if (f.size > 1048576) return T.toast('Datei zu groß (höchstens 1 MB).', true);
+    const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(f); });
+    act('logoUpload', { data }).then(() => T.toast('Logo gespeichert')).catch(() => {});
+  });
+  $('logoReset').addEventListener('click', () => { if (confirm('Eigenes Logo löschen und wieder das Standardlogo zeigen?')) act('logoReset').then(() => T.toast('Standardlogo wiederhergestellt')).catch(() => {}); });
+  const BEAMER_MODES = [['boards', 'Boards'], ['cf', 'Champions'], ['rs', 'Rising Stars'], ['qr', 'QR-Code']];
+  function render(d) {
+    D = d;
+    document.body.classList.toggle('role-leitung', d.role !== 'admin');
+    $('rolePill').textContent = ROLES[d.role] || d.role;
+    $('app').classList.remove('hide');
+    $('title').textContent = d.settings.name;
+    $('phase').textContent = phases[d.phase];
+    renderOverview(); renderPlayers(); renderGroup(); renderTable(); renderFinals(); renderSettings(); renderSounds(); renderLogo(); renderDocs();
+  }
+
+  T.bindStandings($('tbTable'), () => D);
+  $('plq').addEventListener('input', () => D && renderPlayers());
+  $('gq').addEventListener('input', () => D && renderGroup());
+  $('addBtn').addEventListener('click', async () => { const r = await act('addPlayers', { names: $('names').value, checkedIn: $('addChecked').checked }); T.toast(`${r.added} Spieler hinzugefügt`); $('names').value = ''; });
+  $('allIn').addEventListener('click', () => act('checkInAll', { value: true }));
+  $('allOut').addEventListener('click', () => act('checkInAll', { value: false }));
+  $('sf').addEventListener('submit', (e) => { e.preventDefault(); act('settings', { name: $('s_name').value, boards: $('s_boards').value, groupRounds: D.phase === 'setup' ? $('s_rounds').value : undefined, championsSize: D.champSize ? undefined : $('s_cs').value, beamerSeconds: $('s_sec').value, publicUrl: $('s_url').value, testMode: D.demo ? $('s_test').checked : undefined }, 'Gespeichert'); document.activeElement.blur(); });
+  $('bf').addEventListener('submit', (e) => { e.preventDefault(); act('settings', { autoCall: $('s_auto').checked, requireConfirm: $('s_conf').checked }, 'Gespeichert'); document.activeElement.blur(); });
+  $('mf').addEventListener('submit', (e) => { e.preventDefault(); act('settings', { matrixEnabled: $('m_on').checked, matrixUrl: $('m_url').value }, 'Gespeichert'); document.activeElement.blur(); });
+  $('m_test').addEventListener('click', () => act('matrixTest', {}, 'Test gesendet').catch(() => {}));
+  $('ledMsgF').addEventListener('submit', (e) => { e.preventDefault(); act('settings', { tickerMessage: $('tick').value.trim() }, 'Nachricht übernommen').catch(() => {}); document.activeElement.blur(); });
+  $('tickClr').addEventListener('click', () => { $('tick').value = ''; act('settings', { tickerMessage: '' }, 'Nachricht gelöscht').catch(() => {}); });
+  $('regen').addEventListener('click', () => confirm('Alle Board-Codes neu erzeugen? Die alten QR-Codes funktionieren dann nicht mehr.') && act('regenTokens', {}, 'Neue Codes erzeugt'));
+  $('rFin').addEventListener('click', () => confirm('Finalrunden inklusive aller Finalergebnisse verwerfen?') && act('resetFinals', {}, 'Finalrunden verworfen'));
+  $('dsForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('dsText').value.trim(); if (!text) return T.toast('Bitte einen Text eingeben.', true);
+    try { const r = await act('announce', { text, led: $('dsLed').checked }); T.toast(r.result || 'Durchsage gesendet'); $('dsText').value = ''; } catch { /* Meldung kam schon */ }
+  });
+  $('rGrp').addEventListener('click', () => confirm('Vorrunde inklusive aller Ergebnisse verwerfen? Spieler bleiben erhalten.') && act('resetGroup', {}, 'Vorrunde verworfen'));
+  $('rAll').addEventListener('click', () => confirm('Turnierdaten löschen? Alle Spieler, Spiele, Ergebnisse und das Protokoll werden gelöscht. Einstellungen und Board-Codes bleiben erhalten. Vorher eine Sicherung herunterladen!') && act('resetAll', {}, 'Turnierdaten gelöscht'));
+  $('imp').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const state = JSON.parse(await f.text()); if (confirm('Sicherung einspielen? Der aktuelle Stand wird ersetzt.')) await act('importState', { state }, 'Sicherung eingespielt'); }
+    catch (err) { T.toast('Datei ist keine gültige Sicherung.', true); }
+    e.target.value = '';
+  });
+
+  let started = false;
+  function start() {
+    if (started) return; started = true;
+    T.live('/api/admin/state', render, (e) => { if (e.status === 401) { started = false; showLogin(); } });
+  }
+  T.api('/api/admin/state').then(() => start()).catch((e) => (e.status === 401 ? showLogin() : T.toast(e.message, true)));
+  setInterval(() => D && view === 'ov' && renderOverview(), 30000);
+}
+</script>
+</body>
+</html>

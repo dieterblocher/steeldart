@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Anleitung für die Turnierleitung – Steeldart-Turnier SpVgg Leidringen</title>
+<link rel="stylesheet" href="anleitung.css">
+<style>@page{@bottom-left{content:"Anleitung für die Turnierleitung · 5. Open-Steeldart-Turnier"}}</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="band"></div>
+  <div class="inner">
+    <img class="crest" src="../../public/img/logo.png" alt="SpVgg Leidringen">
+    <div class="kicker">5. Open-Steeldart-Turnier · 30.12.2026</div>
+    <h1>Anleitung für die<br>Turnierleitung</h1>
+    <div class="script">und Helfer an der Theke</div>
+    <p class="lead">Der Admin-Bereich Schritt für Schritt: vorbereiten, einchecken, auslosen, Schiris einteilen, Spiele beobachten, Ergebnisse korrigieren, Stechen, Finalrunden, Infoscreen und LED-Matrix – und was in Sonderfällen zu tun ist.</p>
+    <div class="foot"><b>SpVgg Leidringen</b> · Sportheim Leidringen, Krempen 1, 72348 Rosenfeld<br>Alle Bilder stammen aus einem Probelauf mit erfundenen Namen.</div>
+  </div>
+  <img class="board" src="img/dartscheibe.svg" alt="">
+</section>
+
+<h2>Inhalt</h2>
+<div class="toc"><ol>
+  <li>Überblick: Seiten und Rollen</li>
+  <li>Anmelden</li>
+  <li>Vor dem Turniertag</li>
+  <li>Tablets einrichten</li>
+  <li>Spieler und Check-in</li>
+  <li>Auslosung</li>
+  <li>Spielbetrieb: Boards beobachten</li>
+  <li>Schiris einteilen</li>
+  <li>Ergebnisse eintragen und korrigieren</li>
+  <li>Tabelle und Stechen</li>
+  <li>Finalrunden</li>
+  <li>Infoscreen (Beamer) und Ton</li>
+  <li>LED-Matrix</li>
+  <li>Einstellungen, QR-Codes, Sicherung</li>
+  <li>Sonderfälle</li>
+  <li>Spickzettel Turniertag</li>
+</ol></div>
+
+<h3>1 · Überblick: Seiten und Rollen</h3>
+<p>Die Turnierverwaltung läuft auf einem Server im Sportheim und ist eine Webseite – im Sportheim-WLAN <b>spvgg</b> erreichbar. Es gibt diese Seiten:</p>
+<table>
+  <tr><th style="width:30mm">Adresse</th><th style="width:38mm">Für wen</th><th>Was</th></tr>
+  <tr><td><code>/admin</code></td><td>Turnierleitung, Admin</td><td>Alles, was in dieser Anleitung steht. Passwortgeschützt</td></tr>
+  <tr><td><code>/b/…</code></td><td>Tablet am Board</td><td>Begrüßung, Los, Scoring durch den Schiri (eigene Anleitung für Schiris). Jedes Board hat einen eigenen Code</td></tr>
+  <tr><td><code>/</code></td><td>Zuschauer, Spieler</td><td>Handy-Ansicht: Boards live, Tabelle, Spielplan, Turnierbäume</td></tr>
+  <tr><td><code>/infoscreen</code></td><td>Beamer</td><td>Große Ansicht 1920 × 1080: Boards mit Dartscheibe, Bäume, QR-Code, Auslosung, Siegertreppchen</td></tr>
+  <tr><td><code>/qr</code></td><td>Turnierleitung</td><td>Druckvorlage: QR-Codes der Boards und für die Zuschauer</td></tr>
+  <tr><td><code>/ticker</code></td><td>2. Bildschirm</td><td>Lauftext wie auf der LED-Matrix</td></tr>
+</table>
+<p>Am Admin-Bereich gibt es <b>zwei Rollen</b>. Welche du hast, bestimmt das Passwort. Oben rechts steht deine Rolle.</p>
+<table>
+  <tr><th style="width:38mm">Rolle</th><th>Darf</th></tr>
+  <tr><td><b>Turnierleitung</b></td><td>Den ganzen Turnierbetrieb: Spieler, Check-in, Auslosung, Aufrufe, Schiris, Ergebnisse, Stechen, Finalrunden, Infoscreen, Ton, Durchsagen, LED-Matrix bedienen, QR-Codes drucken, Sicherung herunterladen</td></tr>
+  <tr><td><b>Admin</b></td><td>Zusätzlich: Turnier-Einstellungen (Name, Boards, Vorrundenspiele, Größe Champions Finale, öffentliche Adresse), LED-Matrix einrichten, Board-Codes neu erzeugen, Sicherung einspielen, <b>Zurücksetzen</b> (Finalrunden, Vorrunde, alle Turnierdaten)</td></tr>
+</table>
+<div class="box"><b>Darum zwei Rollen</b><p>Am Turniertag arbeitet die Theke mit dem Passwort der Turnierleitung. Damit kann man nichts Wichtiges aus Versehen löschen. Was die Turnierleitung nicht darf, ist im Admin-Bereich einfach ausgeblendet.</p></div>
+
+<h2 class="new">2 · Anmelden</h2>
+<div class="side r">
+  <div>
+    <ol class="steps">
+      <li>Im Browser die Adresse des Servers mit <code>/admin</code> öffnen (am PC an der Theke, Laptop oder Tablet).</li>
+      <li>Passwort eingeben, <span class="k blue">Anmelden</span>.</li>
+      <li>Die Anmeldung gilt 12 Stunden ab der letzten Aktion – am Turniertag also durchgehend.</li>
+      <li><span class="k">Abmelden</span> oben rechts, z. B. um die Rolle zu wechseln.</li>
+    </ol>
+    <p>Oben in der Kopfzeile: <span class="k">Live</span> öffnet die Zuschauerseite, <span class="k">Infoscreen</span> den Beamer (jeweils in einem neuen Tab).</p>
+    <div class="box warn"><b>Mehrere Geräte gleichzeitig?</b><p>Kein Problem. Alle Admin-Fenster bekommen Änderungen sofort mit.</p></div>
+  </div>
+  <figure><img src="img/admin-login.png" alt=""><figcaption>Anmeldung</figcaption></figure>
+</div>
+
+<h2>3 · Vor dem Turniertag</h2>
+<table>
+  <tr><th style="width:30mm">Wann</th><th>Was</th><th style="width:28mm">Wer</th></tr>
+  <tr><td>vorab</td><td>Server läuft im Sportheim, Adresse und Passwörter stehen fest (Installationsanleitung). <b>Einstellungen</b> prüfen: Name, 6 Boards, 3 Vorrundenspiele, Champions Finale „automatisch“, öffentliche Adresse</td><td>Admin</td></tr>
+  <tr><td>Probetag</td><td>Probelauf mit den Tablets, echten Handys, Beamer und LED-Matrix. Danach <b>Einstellungen → Turnierdaten löschen</b> (Einstellungen und Board-Codes bleiben)</td><td>Orga, Admin</td></tr>
+  <tr><td>Probetag</td><td><b>Tablets einrichten</b> (Abschnitt 4), Zuschauer-QR drucken und aushängen</td><td>Turnierleitung</td></tr>
+  <tr><td>27.12. (Storno-Ende)</td><td>Teilnehmerliste aus pretix exportieren und in <b>Spieler → Spieler hinzufügen</b> einfügen (ein Name pro Zeile, noch <b>nicht</b> eingecheckt)</td><td>Turnierleitung</td></tr>
+  <tr><td>29.12.</td><td><b>Sicherung herunterladen</b> (Einstellungen → Sicherung)</td><td>Turnierleitung</td></tr>
+</table>
+<div class="box stop"><b>Board-QR-Codes nicht aushängen</b><p>Mit einem Board-Code kann man für dieses Board tippen. Aushängen nur den QR-Code für die Zuschauer. Werden die Board-Codes neu erzeugt oder ändert sich die Server-Adresse, müssen alle Tablets neu eingerichtet werden.</p></div>
+
+<h2>4 · Tablets einrichten</h2>
+<div class="side r">
+  <div>
+    <p>Jedes Board hat ein eigenes Tablet (iPad/Safari oder Android/Chrome) im Hochformat. Die QR-Codes zum Einrichten druckt <span class="k">QR-Codes anzeigen</span> unter <b>Einstellungen</b> (Seite <code>/qr</code>): ein Blatt je Board und eins für die Zuschauer.</p>
+    <ol class="steps">
+      <li>Tablet ins WLAN <b>spvgg</b>.</li>
+      <li>Mit der Kamera den <b>QR-Code des Boards</b> scannen und die Seite öffnen. Sie zeigt „Board 1“ usw.</li>
+      <li>Seite <b>zum Home-Bildschirm hinzufügen</b> (Safari: Teilen → „Zum Home-Bildschirm“, Chrome: ⋮ → „Zum Startbildschirm hinzufügen“). Dann startet sie im Vollbild ohne Adressleiste.</li>
+      <li>Display auf <b>nie ausschalten</b> (iPad: Anzeige &amp; Helligkeit → Automatische Sperre „Nie“), Ladekabel anschließen, Benachrichtigungen aus.</li>
+      <li>Empfehlung: <b>Geführter Zugriff</b> (iPad) bzw. <b>App-Fixierung</b> (Android), damit niemand aus Versehen die Seite verlässt.</li>
+    </ol>
+  </div>
+  <figure><img src="img/qr-seite.png" alt="" style="max-height:120mm"><figcaption>Druckvorlage /qr – ein Blatt je Board</figcaption></figure>
+</div>
+<div class="box"><b>Ein Gerät pro Board</b>
+<p>Das <b>erste</b> Gerät, das eine Board-Seite öffnet, ist mit dem Board gekoppelt. Jedes andere Gerät sieht nur „Dieses Board wird schon von einem anderen Gerät bedient“ und kann nichts eintippen. So kann niemand mit dem Handy dazwischentippen. Im Reiter <b>Spielbetrieb</b> zeigt jede Board-Kachel „Tablet gekoppelt · IP … · aktiv vor …“. Wird ein Tablet getauscht: <span class="k">Gerät freigeben</span> (Abschnitt 7).</p></div>
+<div class="side">
+  <figure><img src="img/tablet-gesperrt.png" alt=""><figcaption>Ein zweites Gerät öffnet Board 1</figcaption></figure>
+  <div>
+    <h4>Freies Spiel</h4>
+    <p>Auf dem Wartebildschirm hat jedes Tablet den Knopf <span class="k orange">Freies Spiel (außerhalb des Turniers)</span> – zum Einwerfen vor dem Start. Es zählt nie fürs Turnier und läuft nur auf dem Tablet. Wird ein Turnierspiel aufgerufen, erscheint ein roter Balken „Turnierspiel wartet … → Zurück zum Turnier“.</p>
+    <h4>Display und HTTPS</h4>
+    <p>Läuft der Server mit HTTPS, hält die Board-Seite das Display selbst wach. Ohne HTTPS (oder wenn der Stromsparmodus stärker ist) gilt nur die Einstellung „nie ausschalten“ – deshalb die immer setzen.</p>
+  </div>
+</div>
+
+<h2>5 · Spieler und Check-in</h2>
+<h3>Spieler hinzufügen</h3>
+<div class="side wide">
+  <figure><img src="img/admin-spieler-hinzufuegen.png" alt=""><figcaption>Reiter Spieler: Namen einfügen</figcaption></figure>
+  <div>
+    <ol class="steps">
+      <li>Reiter <b>Spieler</b>.</li>
+      <li>Namen ins Feld schreiben oder einfügen, <b>ein Name pro Zeile</b> (z. B. aus der pretix-Liste kopiert).</li>
+      <li>Vorab-Liste: Häkchen „gleich eingecheckt“ <b>weglassen</b>. Nachmeldung am Turniertag: Häkchen setzen.</li>
+      <li><span class="k blue">Hinzufügen</span>. Doppelte Namen werden ignoriert.</li>
+    </ol>
+  </div>
+</div>
+
+<h3>Check-in am Turniertag (ab 14:30)</h3>
+<figure class="w100"><img src="img/admin-spieler-liste.png" alt=""><figcaption>Spielerliste: Check-in, Ersatz, Umbenennen, Löschen</figcaption></figure>
+<table>
+  <tr><th style="width:40mm">Element</th><th>Bedeutung</th></tr>
+  <tr><td>Überschrift</td><td>„Spieler (45, 42 eingecheckt)“ – alle angelegten und davon eingecheckten Spieler</td></tr>
+  <tr><td>Suchen …</td><td>Filtert die Liste – praktisch an der Theke: Namen tippen, Häkchen setzen</td></tr>
+  <tr><td>Häkchen <b>Check-in</b></td><td>Spieler ist da und wird ausgelost. Nur eingecheckte Spieler kommen in die Auslosung</td></tr>
+  <tr><td>Häkchen <b>Ersatz</b></td><td>Ersatzspieler aus dem Orga-Team: spielt die Vorrunde mit, steht aber nicht in der Tabelle und kommt nicht in die Finalrunden</td></tr>
+  <tr><td><span class="k">Umbenennen</span></td><td>Tippfehler korrigieren – geht auch noch während des Turniers</td></tr>
+  <tr><td><span class="k red">Löschen</span></td><td>Spieler entfernen (nur vor der Auslosung)</td></tr>
+  <tr><td><span class="k">Alle einchecken</span> / <span class="k">Alle auschecken</span></td><td>Für alle auf einmal (z. B. für einen Probelauf)</td></tr>
+</table>
+<div class="box warn"><b>Ungerade Zahl? Ersatzspieler eintragen</b>
+<p>Kurz vor 15:00 die Zahl der Eingecheckten prüfen. Ist sie ungerade, jemanden aus dem Orga-Team als Spieler hinzufügen (eingecheckt) und das Häkchen <b>Ersatz</b> setzen. Ohne Ersatz bekommt ein Spieler ein <b>Freilos</b> (2:0, Scoredifferenz 0).</p></div>
+<p class="muted small">Check-in, Ersatz und Löschen sind nach der Auslosung gesperrt. Wer nicht da ist, wird einfach nicht eingecheckt.</p>
+
+<h2>6 · Auslosung (15:00)</h2>
+<div class="side wide">
+  <figure><img src="img/admin-vor-auslosung.png" alt=""><figcaption>Reiter Spielbetrieb vor der Auslosung</figcaption></figure>
+  <div>
+    <ol class="steps">
+      <li>Reiter <b>Spielbetrieb</b>. Oben steht „42 / 45 Spieler eingecheckt“.</li>
+      <li><span class="k blue">Auslosen &amp; Vorrunde starten</span> (ab 4 Eingecheckten möglich).</li>
+    </ol>
+  </div>
+</div>
+<p>Was dann passiert:</p>
+<ul>
+  <li>Alle Eingecheckten bekommen <b>zufällige Startnummern</b>. Daraus entstehen alle Vorrundenspiele (3 je Spieler, keine Doppelbegegnung; Runde 1: Nr. 1 gegen die letzte Nummer, Nr. 2 gegen die vorletzte …).</li>
+  <li>Der <b>Infoscreen</b> zeigt die Auslosung als Animation (Startnummer für Startnummer), mit Ton werden die Namen angesagt.</li>
+  <li>Die <b>ersten 6 Spiele</b> werden sofort auf die Boards gerufen. Alle Kacheln sind jetzt <b>gelb: „Schiri fehlt“</b> – beim ersten Spiel eines Boards bestimmt die Turnierleitung den Schiri (Abschnitt 8).</li>
+</ul>
+<figure class="w100"><img src="img/infoscreen-auslosung.png" alt=""><figcaption>Infoscreen während der Auslosung</figcaption></figure>
+<div class="box"><b>Auslosung noch einmal zeigen</b><p>Reiter <b>Infoscreen</b> → „Auslosung noch einmal zeigen“ spielt die Animation erneut ab, z. B. für Nachzügler. An den Startnummern ändert das nichts.</p></div>
+
+<h2 class="new">7 · Spielbetrieb: Boards beobachten</h2>
+<p>Der Reiter <b>Spielbetrieb</b> ist am Turniertag die Hauptansicht. Er aktualisiert sich von selbst.</p>
+<figure class="w100"><img src="img/admin-spielbetrieb.png" alt=""><figcaption>Spielbetrieb mitten in der Vorrunde: Stand oben, eine Kachel je Board, darunter „Als Nächstes“</figcaption></figure>
+<h3>Oben: Stand</h3>
+<ul>
+  <li>Vorrunde: „35 / 63 Vorrundenspiele fertig“ und rechts <span class="k blue">Finalrunden erzeugen</span> (aktiv, sobald alle Vorrundenspiele fertig sind).</li>
+  <li>Finalrunden: „… / … Finalspiele fertig“, am Ende „Turnier beendet“.</li>
+</ul>
+<h3>Die Board-Kachel</h3>
+<div class="side">
+  <figure><img src="img/admin-board-live.png" alt=""><figcaption>Board 1: Spiel läuft</figcaption></figure>
+  <div>
+    <table class="small">
+      <tr><th>Zeile</th><th>Bedeutung</th></tr>
+      <tr><td>Board 1 · 12 min</td><td>Board und Minuten seit dem Aufruf. Hilft zu sehen, wo es hängt</td></tr>
+      <tr><td>Vorrunde R1 · Spiel 1</td><td>Welches Spiel</td></tr>
+      <tr><td>Namen</td><td>Die beiden Spieler</td></tr>
+      <tr><td>Grauer Kasten</td><td>Stand am Tablet: „Begrüßung: A ✓ · B …“ (wer „OK, bin da“ getippt hat), dann der Live-Stand „101 : 367 · Legs 0:0 · ▶ … wirft · letzte 123 / 26“, am Ende „Spiel aus – Bestätigung am Tablet: A ✓ · B …“</td></tr>
+      <tr><td>Schiri: … <span class="k">ändern</span></td><td>Eingeteilter Schiri, änderbar</td></tr>
+      <tr><td>Tablet gekoppelt · IP · aktiv vor 2 s</td><td>Welches Gerät das Board bedient und wann es sich zuletzt gemeldet hat. <span class="k">Gerät freigeben</span> löst die Kopplung (Tablet-Tausch)</td></tr>
+      <tr><td><span class="k blue">Ergebnis</span></td><td>Ergebnis von Hand eintragen (Abschnitt 9)</td></tr>
+      <tr><td><span class="k">Zurückziehen</span></td><td>Aufruf zurücknehmen – das Spiel wird wieder offen, das Board frei</td></tr>
+      <tr><td><span class="k red">Scoring zurücksetzen</span></td><td>Erscheint, sobald das Los gezogen ist. Löscht „OK“ der Spieler, Los und alle Aufnahmen dieses Spiels – es beginnt wieder mit der Begrüßung</td></tr>
+    </table>
+  </div>
+</div>
+<h3>Aufrufe: automatisch oder von Hand</h3>
+<p>Normalerweise ruft die App ein Spiel <b>automatisch</b> auf, sobald ein Board frei ist: das nächste offene Spiel, dessen beide Spieler gerade weder spielen noch schreiben. Champions-Spiele kommen vor Rising-Stars-Spielen derselben Runde, das Spiel um Platz 3 vor dem Finale.</p>
+<p>Ist die Automatik aus (<b>Einstellungen → Turnierbetrieb</b>), zeigt ein freies Board eine Auswahl der spielbereiten Spiele und den Knopf <span class="k">Aufrufen</span>. Darunter listet <b>Als Nächstes</b> bis zu 8 Spiele, die gerade aufgerufen werden könnten.</p>
+<figure class="w100"><img src="img/admin-als-naechstes.png" alt=""><figcaption>Als Nächstes: spielbereite Spiele</figcaption></figure>
+
+<h2>8 · Schiris einteilen</h2>
+<p><b>Schiri ist der Verlierer des vorigen Spiels an diesem Board.</b> Die App trägt ihn beim Aufruf selbst ein. Selbst eintragen musst du nur, wenn die Kachel <b>gelb</b> ist und „<b>Schiri fehlt</b>“ zeigt:</p>
+<ul>
+  <li>beim <b>ersten Spiel jedes Boards</b> (direkt nach der Auslosung – am besten sofort alle 6 eintragen),</li>
+  <li>wenn der Verlierer gerade selbst wieder spielt, gleich dran ist (z. B. Spiel um Platz 3) oder als Ersatzspieler gebraucht wird.</li>
+</ul>
+<div class="side">
+  <figure><img src="img/admin-board-schiri-fehlt.png" alt=""><figcaption>Gelb: Schiri fehlt</figcaption></figure>
+  <div>
+    <ol class="steps">
+      <li><b>Spieler als Schiri:</b> in der Auswahl „– freien Spieler wählen –“ jemanden aussuchen (die Liste enthält nur Spieler, die gerade frei sind) und <span class="k">Setzen</span>.</li>
+      <li><b>Helfer als Schiri:</b> den Namen ins Feld „oder Name, z. B. Orga-Team“ schreiben und <span class="k">Setzen</span>. Er muss nicht in der Spielerliste stehen.</li>
+      <li>Später ändern: <span class="k">ändern</span> neben „Schiri: …“.</li>
+    </ol>
+    <p>Das Tablet zeigt bis dahin „Schiri: kommt von der Turnierleitung“. Begrüßung und Los gehen trotzdem schon – das Spiel wird nicht blockiert.</p>
+    <p>Ein eingeteilter Schiri gilt als <b>belegt</b> und wird nicht zu einem eigenen Spiel aufgerufen, bis sein Spiel fertig ist.</p>
+  </div>
+</div>
+<div class="box"><b>Gut zu wissen</b><p>Die App prüft nicht, wer tatsächlich tippt – sie merkt sich nur, wer eingeteilt ist. Der Schiri steht auf dem Tablet, auf dem Beamer und in der Laufschrift.</p></div>
+
+<h2>9 · Ergebnisse eintragen und korrigieren</h2>
+<p>Normalerweise kommt jedes Ergebnis vom Tablet: Sobald <b>beide Spieler</b> es bestätigt haben, zählt es sofort, und das nächste Spiel wird aufgerufen. Selbst eintragen oder ändern musst du nur im Ausnahmefall.</p>
+<h3>Reiter Vorrunde</h3>
+<figure class="w100"><img src="img/admin-vorrunde.png" alt=""><figcaption>Alle Vorrundenspiele mit Ergebnis, Resten pro Leg, Uhrzeit, Schiri, Anwurf und Average</figcaption></figure>
+<ul>
+  <li><b>Name suchen …</b> filtert die Spiele eines Spielers.</li>
+  <li>Jede Zeile: Spiel (Runde · Nummer), Spieler (✓ = Sieger), Ergebnis mit Resten pro Leg (z. B. „L1 0:367“ = Leg 1, Rest 0 bzw. 367), darunter Uhrzeit, Quelle (Tablet Board 1), Schiri, Anwurf, Average.</li>
+  <li><span class="k blue">Ändern</span> öffnet den Ergebnis-Dialog, <span class="k red">Löschen</span> entfernt das Ergebnis (das Spiel ist wieder offen).</li>
+</ul>
+<div class="side wide">
+  <figure><img src="img/admin-ergebnis-aendern.png" alt=""><figcaption>Ergebnis-Dialog: eine Zeile pro Leg</figcaption></figure>
+  <div>
+    <h4>Der Ergebnis-Dialog</h4>
+    <ul>
+      <li>Eine Zeile pro Leg. Der <b>Leg-Sieger bekommt 0</b>, der Verlierer seine <b>Restpunkte</b>.</li>
+      <li>Nicht gespielte Legs leer lassen, ✕ leert eine Zeile.</li>
+      <li>Darunter rechnet der Dialog mit: „Ergebnis 2:1 für … · Rest gesamt 430 : 733“. Ist etwas unmöglich (z. B. beide 0, oder das Spiel war schon entschieden), steht dort ein Hinweis, und Speichern geht nicht.</li>
+      <li><span class="k blue">Speichern</span> – Tabelle und Turnierbäume rechnen sofort neu.</li>
+    </ul>
+    <p>Derselbe Dialog öffnet sich über <span class="k blue">Ergebnis</span> in einer Board-Kachel. Im Shootout gibt es stattdessen zwei Felder für die Summen.</p>
+  </div>
+</div>
+<div class="box warn"><b>Korrekturen in den Finalrunden</b><p>Wird ein Ergebnis einer früheren Finalrunde geändert und der Sieger wechselt, werden spätere Spiele mit der alten Paarung ungültig und wieder offen – das ist gewollt, das betroffene Spiel muss neu gespielt werden. Deshalb korrigieren, <b>bevor</b> die nächste Runde läuft.</p></div>
+<h3>Ergebnisse erst nach Freigabe werten (optional)</h3>
+<p>Unter <b>Einstellungen → Turnierbetrieb</b> gibt es „Ergebnisse von den Boards erst nach Freigabe werten“. Eingeschaltet landen Tablet-Ergebnisse zuerst im Reiter Spielbetrieb unter „<b>Meldungen zur Freigabe</b>“ mit <span class="k green">Freigeben</span>, <span class="k">Ändern</span> und <span class="k red">Verwerfen</span>. Empfohlen: <b>aus</b> – die Spieler bestätigen ja schon beide am Tablet.</p>
+
+<h2>10 · Tabelle und Stechen</h2>
+<figure class="w100"><img src="img/admin-tabelle.png" alt="" style="max-height:150mm;width:auto"><figcaption>Reiter Tabelle nach der Vorrunde</figcaption></figure>
+<ul>
+  <li>Sortierung: <b>Siege</b>, <b>Legdifferenz</b>, <b>Scoredifferenz</b> (aus den Restpunkten), dann <b>Startnummer</b>.</li>
+  <li>Die <b>blaue Linie</b> trennt Champions Finale (oben) und Rising Stars. Rechts oben steht, wie viele Spiele gespielt sind und wie groß das Champions Finale wird (32 ab 40 Teilnehmern, sonst 16).</li>
+  <li>Ersatzspieler stehen außer Wertung nicht in der Tabelle.</li>
+  <li>Maus über eine Zeile (bzw. antippen) zeigt die Begegnungen des Spielers.</li>
+</ul>
+<h3>Stechen an der Grenze</h3>
+<p>Sind Spieler genau an der Grenze (Platz 32/33 bzw. 16/17) in Siegen, Legdifferenz und Scoredifferenz gleich, entscheidet nicht die Startnummer, sondern ein <b>Stechen</b>. Die App erkennt das selbst:</p>
+<ol class="steps">
+  <li>Im Reiter <b>Spielbetrieb</b> ist „Finalrunden erzeugen“ gesperrt, daneben steht „Erst Stechen um Platz … (Reiter Tabelle)“.</li>
+  <li>Im Reiter <b>Tabelle</b> erscheint oben ein Kasten „<b>Stechen um Platz …</b>: … Plätze im Champions Finale für … Spieler mit gleicher Bilanz“ mit einem Eingabefeld je Spieler.</li>
+  <li>Alle Betroffenen werfen <b>je 3 Pfeile</b>. Die Summe jedes Spielers eintragen und <span class="k blue">Stechen speichern</span>.</li>
+  <li>Ist es an der Grenze immer noch gleich, fragt der Kasten nach einem weiteren Durchgang („2. Durchgang speichern“) – nur noch mit den Betroffenen.</li>
+  <li>Entschieden: Der Kasten zeigt, wer weiter ist. Jetzt geht „Finalrunden erzeugen“. Vertippt? <span class="k red">Stechen zurücksetzen</span> (nur bis die Finalrunden erzeugt sind).</li>
+</ol>
+
+<h2>11 · Finalrunden</h2>
+<div class="side wide">
+  <figure><img src="img/admin-finalrunden-erzeugen.png" alt=""><figcaption>Vorrunde fertig</figcaption></figure>
+  <div>
+    <ol class="steps">
+      <li>Alle Vorrundenspiele fertig (ggf. Stechen erledigt).</li>
+      <li>Reiter <b>Spielbetrieb</b> → <span class="k blue">Finalrunden erzeugen</span> → bestätigen.</li>
+    </ol>
+  </div>
+</div>
+<ul>
+  <li>Die Tabelle wird zur <b>Setzliste</b>: Top 32 (bzw. 16) → <b>Champions Finale</b> als Setzbaum (1 gegen 32, 2 gegen 31 …; Platz 1 und 2 frühestens im Finale, Top 4 frühestens im Halbfinale). Best of 3, Spiel um Platz 3 Best of 3, <b>Finale Best of 5</b>.</li>
+  <li>Der Rest → <b>Rising Stars Finale</b> (16 Plätze, Shootout 5 × 3 Pfeile). Mehr als 16 → Vorqualifikation der unteren Plätze, weniger → Freilose für die Besten.</li>
+  <li>Die Spiele werden wie in der Vorrunde automatisch aufgerufen. Champions-Spiele kommen vor Rising-Stars-Spielen derselben Runde, das Spiel um Platz 3 vor dem Finale.</li>
+</ul>
+<figure class="w100"><img src="img/admin-finalrunden.png" alt="" style="max-height:120mm;width:auto"><figcaption>Reiter Finalrunden: alle Spiele mit Ergebnis, laufende mit Board, Ergebnis und Zurückziehen</figcaption></figure>
+<p>Der Reiter <b>Finalrunden</b> funktioniert wie der Reiter Vorrunde: <span class="k blue">Ändern</span> und <span class="k red">Löschen</span> für fertige Spiele, bei laufenden Spielen das Board sowie <span class="k blue">Ergebnis</span> und <span class="k">Zurückziehen</span>.</p>
+<div class="box"><b>Finale</b><p>Für das Finale den Infoscreen auf das Finalboard stellen (Abschnitt 12). Die LED-Matrix zeigt das Champions-Finale von selbst live, 15 Sekunden nach dem letzten Pfeil startet die Sieger-Animation. Nach dem Finale zeigt der Infoscreen das Siegertreppchen. Danach: <b>Sicherung herunterladen</b>.</p></div>
+
+<h2>12 · Infoscreen (Beamer) und Ton</h2>
+<p>Der Beamer-Rechner öffnet <code>/infoscreen</code> im Browser (Doppelklick = Vollbild, am besten Kiosk-Modus). Was er zeigt, stellst du im Reiter <b>Infoscreen</b> um – das wirkt sofort auf allen Infoscreens.</p>
+<figure class="w100"><img src="img/admin-infoscreen.png" alt=""><figcaption>Reiter Infoscreen</figcaption></figure>
+<table>
+  <tr><th style="width:36mm">Bereich</th><th>Bedeutung</th></tr>
+  <tr><td>Kopf</td><td>Was gerade läuft, rechts „Ton an/aus“. <b>Verbunden:</b> welche Infoscreens gerade offen sind (mit Lautsprecher-Symbol, wenn dort Ton an ist)</td></tr>
+  <tr><td>1 · Anzeige</td><td><span class="k blue">Boards</span> (Standard: alle Boards mit Live-Stand), <span class="k">Champions</span> / <span class="k">Rising Stars</span> (Turnierbäume, sobald die Finalrunden erzeugt sind), <span class="k">QR-Code</span> (zur Zuschauerseite)</td></tr>
+  <tr><td>Welche Boards</td><td><span class="k blue">Alle</span> oder einzelne Boards groß, z. B. nur das Finalboard. Mehrere antippen geht</td></tr>
+  <tr><td>Einmalig</td><td><span class="k">Auslosung noch einmal zeigen</span></td></tr>
+  <tr><td>2 · Ton</td><td><span class="k blue">An</span> schaltet den Ton zentral. Darunter einzeln (blau = an): bei Würfen <i>180, Bull-Finish, High Finish, Matchdarts, Bust</i>, bei <i>Spielende</i> und <i>Turniersieg</i>, Ansagen für <i>Aufrufe, Erinnerung</i> (nach 3 und 6 Minuten, wenn am Tablet noch niemand „OK, bin da“ getippt hat), <i>Auslosung, Durchsage</i></td></tr>
+  <tr><td>3 · Durchsage</td><td>Text eintippen, <span class="k blue">Ansagen</span>: Die Infoscreens sprechen ihn einmal mit Gong. Mit Häkchen „auch auf der LED-Matrix“ läuft er zusätzlich einmal über die Laufschrift</td></tr>
+  <tr><td>Sounds</td><td>Eigene MP3s je Anlass hochladen (max. 1 MB, 1–3 s). Ohne Datei spielt ein Ersatzton. Nur Sounds verwenden, die ihr nutzen dürft</td></tr>
+</table>
+<div class="box warn"><b>Ton kommt nur, wo der Lautsprecher an ist</b><p>Am Beamer-Rechner oben rechts auf das <b>Lautsprecher-Symbol</b> klicken (einmal nach jedem Neuladen) – der Browser erlaubt Ton erst nach einem Klick. Andere Infoscreens bleiben stumm.</p></div>
+<div class="row2">
+  <figure><img src="img/infoscreen-boards.png" alt=""><figcaption>Anzeige „Boards“, alle</figcaption></figure>
+  <figure><img src="img/infoscreen-ein-board.png" alt=""><figcaption>Nur Board 3 (z. B. fürs Finale)</figcaption></figure>
+  <figure><img src="img/infoscreen-qr.png" alt=""><figcaption>QR-Code zur Zuschauerseite</figcaption></figure>
+  <figure><img src="img/infoscreen-baum.png" alt=""><figcaption>Turnierbaum Champions</figcaption></figure>
+</div>
+<p class="muted small">Bei einer 180 leuchtet der Rahmen der Kachel, und eine große „180“ fliegt durchs Bild. Bei Spielende gibt es Konfetti. Der QR-Code enthält die Adresse, unter der der Beamer-Rechner die Seite geöffnet hat.</p>
+
+<h2>13 · LED-Matrix</h2>
+<figure class="w100"><img src="img/admin-led.png" alt="" style="max-height:150mm;width:auto"><figcaption>Reiter LED-Matrix</figcaption></figure>
+<table>
+  <tr><th style="width:36mm">Bereich</th><th>Bedeutung</th></tr>
+  <tr><td>1 · Was zeigt die Matrix?</td><td><span class="k">▶ Lauftext</span> (Inhalt aus Schritt 2), <b>Animation</b> (SpVgg, Bull-Zoom, Pfeil, Käse, Sieger), <b>Nur Effekt</b> (Raumfahrer, Feuer, Plasma, Sterne, Matrix-Regen), <b>Info</b> (Uhrzeit + IP). Wirkt sofort und bleibt, bis du etwas anderes wählst</td></tr>
+  <tr><td>2 · Lauftext</td><td><b>Inhalt</b>: eigene Nachricht, Aufrufe, Ergebnisse (je an/aus). <b>Nachricht</b> eintippen und <span class="k blue">Übernehmen</span>, z. B. „Check-in ab 14:30 an der Theke“. <b>Farbe</b> und <b>Hintergrund</b>. Neue Aufrufe und Ergebnisse kommen jeweils nach einem kompletten Durchlauf dazu</td></tr>
+  <tr><td>3 · Automatisch</td><td><span class="k">Finale live</span>: zeigt während des Champions-Finales Namen, Legs und Rest groß (Vorrang vor allem anderen). Beim Start läuft die SpVgg-Animation, steht der Rising Star fest, die Käse-Animation, 15 s nach dem Finale „Sieger“</td></tr>
+  <tr><td>Verbindung</td><td>Status und <span class="k">Test senden</span>. Nur Admin: „LED-Matrix ansteuern“ und IP-Adresse der Matrix</td></tr>
+</table>
+<p class="muted small">Die Matrix kann keine Gedankenstriche und typografischen Anführungszeichen – die App ersetzt sie selbst. Das Turnier hängt nicht von der Matrix ab: Spinnt sie, eine Animation wählen und später wieder „▶ Lauftext“.</p>
+
+<h2>14 · Einstellungen, QR-Codes, Sicherung</h2>
+<div class="side wide">
+  <figure><img src="img/admin-einstellungen.png" alt="" style="max-height:200mm"><figcaption>Reiter Einstellungen (Ansicht Admin)</figcaption></figure>
+  <div>
+    <h4>Turnierbetrieb (Turnierleitung)</h4>
+    <ul>
+      <li><b>Spiele automatisch auf freie Boards aufrufen</b> – empfohlen: an.</li>
+      <li><b>Ergebnisse erst nach Freigabe werten</b> – empfohlen: aus.</li>
+    </ul>
+    <h4>Turnier (nur Admin)</h4>
+    <ul>
+      <li><b>Name</b> des Turniers (Kopfzeilen, Beamer, QR-Blätter).</li>
+      <li><b>Boards</b> – Anzahl der Boards (6).</li>
+      <li><b>Vorrundenspiele je Spieler</b> (3) – nur vor der Auslosung.</li>
+      <li><b>Champions Finale</b>: automatisch (32 ab 40 Spielern, sonst 16) oder fest – nur bis die Finalrunden erzeugt sind.</li>
+      <li><b>Infoscreen nach Turnierende</b>: Sekunden je Ansicht (Siegertreppchen, Bäume).</li>
+      <li><b>Öffentliche Adresse</b> – steckt in den QR-Codes der Boards und Zuschauer.</li>
+    </ul>
+    <h4>QR-Codes für die Boards</h4>
+    <p><span class="k blue">QR-Codes anzeigen</span> öffnet die Druckvorlage. <span class="k red">Codes neu erzeugen</span> (nur Admin) macht alle gedruckten Board-Codes ungültig – nur nötig, wenn ein Board-Code in falsche Hände geraten ist.</p>
+    <h4>Sicherung</h4>
+    <p><span class="k">Sicherung herunterladen</span> speichert den kompletten Stand als Datei. Der Server legt zusätzlich alle 5 Minuten selbst eine Kopie an. <b>Sicherung einspielen</b> (nur Admin) stellt eine Datei wieder her.</p>
+    <h4>Zurücksetzen (nur Admin)</h4>
+    <ul>
+      <li><b>Finalrunden verwerfen</b> – Bäume und Final-Ergebnisse weg, Vorrunde bleibt.</li>
+      <li><b>Vorrunde verwerfen</b> – Auslosung und alle Spiele weg, Spieler mit Check-in bleiben.</li>
+      <li><b>Turnierdaten löschen</b> – zusätzlich alle Spieler; Einstellungen und Board-Codes bleiben.</li>
+    </ul>
+    <p class="muted small">Ganz unten steht die Version der Software.</p>
+  </div>
+</div>
+
+<h2 class="new">15 · Sonderfälle</h2>
+<table>
+  <tr><th style="width:52mm">Situation</th><th>Was tun</th></tr>
+  <tr><td>Spieler fehlt <b>vor</b> der Auslosung</td><td>Nicht einchecken.</td></tr>
+  <tr><td>Spieler fehlt beim Aufruf</td><td>Nach der Auslosung kann niemand mehr herausgenommen werden. Spiel <span class="k">Zurückziehen</span> und später aufrufen – oder <span class="k blue">Ergebnis</span> 2:0 für den Gegner eintragen. Der Dialog verlangt pro Leg einen Rest über 0 für den Fehlenden – den Wert legt die Turnierleitung fest.</td></tr>
+  <tr><td>Kein Schiri da / Kachel gelb</td><td>Jemanden eintragen: freier Spieler oder Helfer (Abschnitt 8).</td></tr>
+  <tr><td>Falscher Anwurf, falsche Spieler am Tablet, Durcheinander beim Scoring</td><td>Board-Kachel → <span class="k red">Scoring zurücksetzen</span>. Das Spiel beginnt wieder mit „OK, bin da“.</td></tr>
+  <tr><td>Schiri hat sich vertippt</td><td>Am Tablet: „Rückgängig“ nimmt Aufnahmen zurück, solange das Spiel läuft. Danach: Ergebnis im Reiter Vorrunde/Finalrunden <span class="k blue">Ändern</span>.</td></tr>
+  <tr><td>Spieler sind mit dem Ergebnis nicht einverstanden</td><td>Vor der Bestätigung am Tablet korrigieren lassen. Danach ändert die Turnierleitung das Ergebnis (Dialog mit Resten pro Leg).</td></tr>
+  <tr><td>Tablet fällt aus</td><td>Board-Kachel → <span class="k">Gerät freigeben</span>, dann Ersatzgerät (Handy reicht) mit dem Board-QR-Code öffnen. Der Spielstand liegt auf dem Server – es geht an derselben Stelle weiter. Ohne Freigabe kann ein anderes Gerät erst nach 3 Minuten Inaktivität „übernehmen“.</td></tr>
+  <tr><td>Tablet zeigt roten Balken „Keine Verbindung“</td><td>WLAN prüfen. Die Eingaben werden nachgereicht, sobald die Verbindung wieder da ist – die Seite solange nicht neu laden.</td></tr>
+  <tr><td>Board fällt aus</td><td>Erst das Spiel dort <span class="k">Zurückziehen</span>, dann (Admin) in den Einstellungen die Zahl der Boards herabsetzen. Sonst hängt das Spiel am weggefallenen Board.</td></tr>
+  <tr><td>Automatik ruft ungünstig auf</td><td>Einstellungen → „automatisch aufrufen“ aus, dann je Board von Hand <span class="k">Aufrufen</span>.</td></tr>
+  <tr><td>Shootout unentschieden</td><td>Nichts tun – das Tablet startet das Stechen (je 3 Pfeile) selbst.</td></tr>
+  <tr><td>Server/PC stürzt ab</td><td>Der Server startet von selbst neu, der Stand ist gespeichert. Neu anmelden, Tablets und Handys verbinden sich selbst neu. Notfalls Sicherung einspielen (Admin).</td></tr>
+  <tr><td>Laufschrift spinnt</td><td>Reiter LED-Matrix → Animation wählen, später „▶ Lauftext“.</td></tr>
+  <tr><td>Infoscreen hängt</td><td>Browser am Beamer neu laden (F5), danach einmal auf den Lautsprecher klicken.</td></tr>
+</table>
+
+<h2>16 · Spickzettel Turniertag</h2>
+<table>
+  <tr><th style="width:26mm">Uhrzeit</th><th>In der App</th></tr>
+  <tr><td>13:30</td><td>Technik an: Server, Beamer (<code>/infoscreen</code>, Lautsprecher anklicken), LED-Matrix („Test senden“, Nachricht „Check-in ab 14:30 an der Theke“), Tablets an den Boards prüfen (Kachel: „Tablet gekoppelt“)</td></tr>
+  <tr><td>14:00</td><td>Infoscreen auf <b>QR-Code</b> stellen, Zuschauer-QR hängt aus</td></tr>
+  <tr><td>14:30</td><td><b>Check-in</b>: Reiter Spieler, Namen suchen, Häkchen. Nachmeldungen nur, wenn weniger als 48 angemeldet sind</td></tr>
+  <tr><td>14:55</td><td>Zahl ungerade? <b>Ersatz</b> eintragen. Infoscreen zurück auf <b>Boards</b></td></tr>
+  <tr><td>15:00</td><td><b>Auslosen &amp; Vorrunde starten</b> → sofort die <b>6 Schiris</b> eintragen</td></tr>
+  <tr><td>15:00–19:20</td><td>Reiter <b>Spielbetrieb</b> beobachten: gelbe Kacheln (Schiri fehlt), lange Spielzeiten, Tablet-Kopplung</td></tr>
+  <tr><td>~19:20</td><td>Vorrunde fertig → ggf. <b>Stechen</b> (Reiter Tabelle) → <b>Finalrunden erzeugen</b></td></tr>
+  <tr><td>~22:20</td><td>Spiel um Platz 3, dann <b>Finale</b>: Infoscreen „Welche Boards“ auf das Finalboard</td></tr>
+  <tr><td>danach</td><td>Siegerehrung (Siegertreppchen auf dem Beamer) · <b>Sicherung herunterladen</b></td></tr>
+</table>
+
+</body>
+</html>

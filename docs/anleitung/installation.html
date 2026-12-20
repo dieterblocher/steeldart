@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Installation mit Docker unter Windows und Linux – Steeldart-Turnierverwaltung</title>
+<link rel="stylesheet" href="anleitung.css">
+<style>@page{@bottom-left{content:"Installation mit Docker (Windows und Linux) · Steeldart-Turnierverwaltung"}}</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="band"></div>
+  <div class="inner">
+    <img class="crest" src="../../public/img/logo.png" alt="SpVgg Leidringen">
+    <div class="kicker">Steeldart-Turnierverwaltung</div>
+    <h1>Installation<br>mit Docker</h1>
+    <div class="script">unter Windows und Linux</div>
+    <p class="lead">Für alle, die die Turnierverwaltung selbst betreiben möchten: auf einem normalen Windows-PC (mit WSL 2) oder einem Linux-Rechner im Vereinsheim, im eigenen WLAN, ohne Internet am Turniertag – und was zu beachten ist, wenn sie über einfaches HTTP statt HTTPS läuft.</p>
+    <div class="foot"><b>SpVgg Leidringen</b> · Stand Dezember 2026<br>Windows 10 (22H2)/11 mit Docker Desktop · Debian, Ubuntu, Raspberry Pi OS mit Docker Engine</div>
+  </div>
+  <img class="board" src="img/dartscheibe.svg" alt="">
+</section>
+
+<h2>Inhalt</h2>
+<div class="toc"><ol>
+  <li>So funktioniert es</li>
+  <li>Was du brauchst</li>
+  <li>Windows: WSL 2 installieren</li>
+  <li>Windows: Docker Desktop installieren</li>
+  <li>Linux: Docker installieren</li>
+  <li>Ordner anlegen (fertiges Image von ghcr.io)</li>
+  <li>Konfigurieren: docker-compose.yml</li>
+  <li>Starten und prüfen</li>
+  <li>Feste IP-Adresse und öffentliche Adresse</li>
+  <li>Windows-Firewall und Netzwerkprofil</li>
+  <li>Damit der Rechner durchläuft</li>
+  <li>HTTP ohne SSL – was zu beachten ist</li>
+  <li>Geräte einrichten</li>
+  <li>Betrieb: Update, Sicherung, Probelauf</li>
+  <li>Fehlersuche</li>
+  <li>Anhang: Windows ohne Docker Desktop</li>
+</ol></div>
+
+<h3>1 · So funktioniert es</h3>
+<p>Die Turnierverwaltung ist ein kleiner Webserver (Node.js, keine Datenbank, keine weiteren Abhängigkeiten) in einem <b>Docker-Container</b>. Ein Rechner im Vereinsheim – Windows-PC oder Linux-Rechner – lässt den Container laufen. Alle anderen Geräte – Tablets an den Boards, Beamer-Rechner, PC an der Theke, Handys der Zuschauer – öffnen nur eine Webseite im <b>selben WLAN</b>.</p>
+<pre>  Tablets an den Boards ─┐
+  Beamer-PC (Infoscreen) ─┤   WLAN / LAN   ┌────────────────────────────┐
+  Theke (/admin)          ├───────────────▶│ Server-PC   192.168.178.50 │
+  Handys der Zuschauer   ─┘   http://…     │  Docker ▸ Container :80    │
+                                            │  Daten: …\steeldart\data   │
+                                            └────────────────────────────┘</pre>
+<ul>
+  <li>Am Turniertag braucht es <b>kein Internet</b>. Internet braucht man nur einmal zum Installieren (Docker und das Image der Software).</li>
+  <li>Alle Daten liegen als Datei im Ordner <code>data</code> (Spieler, Spiele, Ergebnisse, Sicherungen). Der Server speichert jede Änderung sofort und alle 5 Minuten eine Sicherungskopie.</li>
+  <li>Stürzt der PC ab, startet der Container nach dem Hochfahren von selbst wieder – mit dem letzten Stand.</li>
+</ul>
+
+<h3>2 · Was du brauchst</h3>
+<table>
+  <tr><th style="width:42mm">Was</th><th>Hinweis</th></tr>
+  <tr><td>Windows-PC oder Laptop</td><td>Windows 10 (ab 22H2) oder Windows 11, 64 Bit, mindestens 8 GB RAM (Docker Desktop braucht selbst etwa 2–3 GB), 10 GB freier Speicher. <b>Virtualisierung</b> muss im BIOS/UEFI aktiv sein (Intel VT-x bzw. AMD-V/SVM) – im Task-Manager unter Leistung → CPU steht dann „Virtualisierung: Aktiviert“</td></tr>
+  <tr><td><i>oder</i> Linux-Rechner</td><td>Debian 12/13, Ubuntu 22.04/24.04 oder Raspberry Pi OS (64 Bit, ab Raspberry Pi 4). Ein alter Laptop oder Mini-PC reicht – 2 GB RAM genügen, da kein Docker Desktop nötig ist</td></tr>
+  <tr><td>Administratorrechte</td><td>Windows: Administrator. Linux: <code>sudo</code></td></tr>
+  <tr><td>WLAN-Router</td><td>Mit DHCP-Reservierung (feste IP für den PC). Am besten ein eigenes WLAN mit Passwort (WPA2/WPA3) für das Turnier</td></tr>
+  <tr><td>Tablets</td><td>Eins pro Board, iPad (Safari) oder Android (Chrome), ab ca. 7 Zoll, mit Ladekabel</td></tr>
+  <tr><td>Beamer-Rechner</td><td>Beliebiger Rechner mit aktuellem Chrome/Chromium/Edge/Firefox, 1920 × 1080. Kann auch der Server-PC selbst sein</td></tr>
+  <tr><td>optional</td><td>LED-Laufschrift MagicMatrix (ESP32), Lautsprecher am Beamer-Rechner</td></tr>
+</table>
+
+<h2>3 · Windows: WSL 2 installieren</h2>
+<p>Docker läuft unter Windows in einer kleinen Linux-Umgebung, dem <b>Windows-Subsystem für Linux (WSL 2)</b>.</p>
+<ol class="steps">
+  <li>Startmenü → „PowerShell“ mit der rechten Maustaste → <b>Als Administrator ausführen</b>.</li>
+  <li>Eingeben:
+<pre>wsl --install</pre>
+  Das installiert WSL 2 und ein Ubuntu. Dauert ein paar Minuten.</li>
+  <li><b>Neu starten</b>, wenn Windows danach fragt. Nach dem Neustart öffnet sich ein Ubuntu-Fenster und fragt nach einem Linux-Benutzernamen und Passwort – frei wählbar, merken.</li>
+  <li>Prüfen (PowerShell):
+<pre>wsl --update
+wsl --status   <span class="c"># „Standardversion: 2“</span></pre></li>
+</ol>
+<div class="box warn"><b>Fehlermeldung zur Virtualisierung?</b><p>„WslRegisterDistribution failed“ oder „Virtual Machine Platform“ fehlt: Virtualisierung im BIOS/UEFI einschalten und unter „Windows-Features aktivieren oder deaktivieren“ die Häkchen bei <b>Plattform für virtuelle Computer</b> und <b>Windows-Subsystem für Linux</b> setzen, neu starten.</p></div>
+
+<h2>4 · Windows: Docker Desktop installieren</h2>
+<ol class="steps">
+  <li>Docker Desktop für Windows von <code>https://www.docker.com/products/docker-desktop/</code> herunterladen und installieren. Bei der Frage nach dem Backend <b>„Use WSL 2 instead of Hyper-V“</b> anhaken.</li>
+  <li>Abmelden/neu starten, wenn verlangt. Docker Desktop starten, Bedingungen akzeptieren. Ein Konto ist nicht nötig („Continue without signing in“ bzw. überspringen).</li>
+  <li>In Docker Desktop → <b>Settings → General</b>: <b>„Start Docker Desktop when you sign in to your computer“</b> anhaken. Unter <b>Settings → Resources → WSL integration</b> darf Ubuntu aktiviert sein (nicht zwingend).</li>
+  <li>Prüfen (PowerShell, kein Admin nötig):
+<pre>docker version
+docker compose version
+docker run --rm hello-world   <span class="c"># „Hello from Docker!“</span></pre></li>
+</ol>
+<div class="box"><b>Lizenz</b><p>Docker Desktop ist für Privatleute, Bildung, nicht-kommerzielle Open-Source-Projekte und kleine Organisationen kostenlos. Ein Verein fällt normalerweise darunter – im Zweifel die aktuellen Bedingungen auf docker.com lesen. Wer Docker Desktop nicht möchte: Anhang „Windows ohne Docker Desktop“.</p></div>
+
+<h2>5 · Linux: Docker installieren</h2>
+<p>Unter Linux läuft Docker direkt – ohne WSL und ohne Docker Desktop. Beschrieben für <b>Debian, Ubuntu und Raspberry Pi OS</b>; andere Distributionen gehen genauso mit ihren Paketen. Das Image (Node 22 Alpine) gibt es für PC (amd64) und Raspberry Pi (arm64).</p>
+<ol class="steps">
+  <li>Terminal öffnen, Werkzeuge installieren:
+<pre>sudo apt update
+sudo apt install -y curl git</pre></li>
+  <li>Docker Engine mit Compose-Plugin aus dem offiziellen Docker-Repository installieren:
+<pre>curl -fsSL https://get.docker.com | sudo sh</pre>
+  <span class="muted small">(Das Skript richtet das Docker-Repository ein. Wer Skripten aus dem Internet nicht traut: Anleitung „Install Docker Engine“ für die eigene Distribution auf docs.docker.com, gleiches Ergebnis.)</span></li>
+  <li>Den eigenen Benutzer berechtigen, damit <code>docker</code> ohne <code>sudo</code> geht, dann <b>ab- und wieder anmelden</b>:
+<pre>sudo usermod -aG docker $USER</pre></li>
+  <li>Docker beim Hochfahren starten:
+<pre>sudo systemctl enable --now docker</pre></li>
+  <li>Prüfen:
+<pre>docker version
+docker compose version
+docker run --rm hello-world   <span class="c"># „Hello from Docker!“</span></pre></li>
+</ol>
+<div class="box"><b>Unterschiede zu Windows in den folgenden Abschnitten</b>
+<ul>
+  <li>Ordner: <code>/opt/steeldart</code> statt <code>C:\steeldart</code>, Befehle im Terminal statt in der PowerShell – die <code>docker</code>-Befehle sind identisch.</li>
+  <li>Adresse herausfinden: <code>hostname -I</code> statt <code>ipconfig</code>.</li>
+  <li>Firewall, Energiesparen und Kiosk-Modus: jeweils eigener Linux-Absatz.</li>
+</ul></div>
+
+<h2>6 · Ordner anlegen</h2>
+<p>Die Software gibt es fertig als Docker-Image <code>ghcr.io/dieterblocher/steeldart</code> (frei, MIT-Lizenz). Herunterladen muss man nichts von Hand – es reicht ein leerer Ordner, in dem die Datei <code>docker-compose.yml</code> und später die Turnierdaten (Unterordner <code>data</code>) liegen.</p>
+<ol class="steps">
+  <li><b>Windows:</b> Ordner <code>C:\steeldart</code> anlegen, PowerShell öffnen und hineinwechseln:
+<pre>mkdir C:\steeldart
+cd C:\steeldart</pre></li>
+  <li><b>Linux:</b> Ordner anlegen und dem eigenen Benutzer geben:
+<pre>sudo mkdir -p /opt/steeldart &amp;&amp; sudo chown $USER: /opt/steeldart
+cd /opt/steeldart</pre></li>
+</ol>
+<div class="box"><b>Selbst bauen statt fertiges Image</b><p>Wer den Quellcode hat (Ordner mit <code>Dockerfile</code>, <code>src</code>, <code>public</code>), schreibt in der <code>docker-compose.yml</code> statt der Zeile <code>image: …</code> die Zeile <code>build: .</code> und startet mit <code>docker compose up -d --build</code>.</p></div>
+
+<h2>7 · Konfigurieren: docker-compose.yml</h2>
+<p>Im Ordner mit einem Texteditor die Datei <code>docker-compose.yml</code> anlegen (Windows: Editor, Notepad++ oder VS Code – beim Speichern „Alle Dateien“ wählen, damit kein <code>.txt</code> angehängt wird; Linux: z. B. <code>nano docker-compose.yml</code>) mit diesem Inhalt:</p>
+<pre>services:
+  turnier:
+    image: ghcr.io/dieterblocher/steeldart:latest   <span class="c"># fertiges Image</span>
+    container_name: steeldart-turnier
+    restart: unless-stopped            <span class="c"># startet nach Absturz/Neustart von selbst</span>
+    ports:
+      - "80:8080"                      <span class="c"># Port 80 am PC → 8080 im Container</span>
+    environment:
+      ADMIN_PASSWORD: "Hier-ein-langes-Passwort"     <span class="c"># Rolle Admin: alles</span>
+      LEITUNG_PASSWORD: "Und-ein-zweites"            <span class="c"># Turnierleitung (leer = nur Admin)</span>
+      PUBLIC_URL: "http://192.168.178.50"            <span class="c"># Adresse im WLAN (Abschnitt 9)</span>
+      TZ: Europe/Berlin
+    volumes:
+      - ./data:/data                   <span class="c"># Daten im Unterordner data</span></pre>
+<table>
+  <tr><th style="width:38mm">Eintrag</th><th>Bedeutung</th></tr>
+  <tr><td><code>ADMIN_PASSWORD</code></td><td>Passwort für den Admin (Einstellungen, Zurücksetzen …). <b>Unbedingt setzen</b> – fehlt der Eintrag, erzeugt der Server beim ersten Start ein zufälliges Passwort, schreibt es ins Protokoll und in <code>data/admin-passwort.txt</code></td></tr>
+  <tr><td><code>LEITUNG_PASSWORD</code></td><td>Passwort für die Turnierleitung (Turnierbetrieb ohne Löschen). Leer lassen = es gibt nur den Admin</td></tr>
+  <tr><td><code>PUBLIC_URL</code></td><td>Unter dieser Adresse erreichen die Geräte den Server. Sie steckt in den QR-Codes für Tablets und Zuschauer. Kann später auch im Admin unter Einstellungen → „Öffentliche Adresse“ geändert werden</td></tr>
+  <tr><td><code>ports</code></td><td>Links der Port am PC. Ist Port 80 schon belegt, z. B. <code>"8080:8080"</code> nehmen – dann lautet die Adresse <code>http://192.168.178.50:8080</code> (auch in <code>PUBLIC_URL</code>)</td></tr>
+  <tr><td><code>TZ</code></td><td>Zeitzone für Uhrzeiten in Protokoll und Anzeige</td></tr>
+</table>
+<div class="box warn"><b>Passwörter</b><p>Lange, eigene Passwörter verwenden, die nirgends sonst benutzt werden – im WLAN werden sie ohne HTTPS unverschlüsselt übertragen (Abschnitt 12). Sonderzeichen wie <code>"</code>, <code>$</code> oder <code>#</code> in der YAML-Datei vermeiden oder das Passwort in Anführungszeichen setzen.</p></div>
+
+<h2>8 · Starten und prüfen</h2>
+<ol class="steps">
+  <li>In der PowerShell bzw. im Terminal im Ordner <code>steeldart</code>:
+<pre>docker compose up -d</pre>
+  Beim ersten Mal lädt Docker das Image (ca. 60 MB) aus dem Internet. Danach läuft der Container im Hintergrund.</li>
+  <li>Status:
+<pre>docker compose ps        <span class="c"># STATUS „Up … (healthy)“ nach ca. 30 s</span>
+docker compose logs -f   <span class="c"># Protokoll, beenden mit Strg+C</span></pre>
+  Im Protokoll steht z. B. „Turnierverwaltung läuft auf Port 8080 (Daten: /data, Version …)“.</li>
+  <li>Im Browser am Server-Rechner: <code>http://localhost/healthz</code> (Linux ohne Desktop: <code>curl http://localhost/healthz</code>) zeigt <code>ok …</code>. Dann <code>http://localhost/admin</code> öffnen und mit dem Admin-Passwort anmelden.</li>
+  <li>Unter <b>Einstellungen → Turnier</b> Name, Zahl der Boards, Vorrundenspiele und „Öffentliche Adresse“ prüfen.</li>
+</ol>
+<figure class="w80"><img src="img/admin-einstellungen.png" alt="" style="max-height:110mm;width:auto"><figcaption>Admin → Einstellungen: Turnier-Daten und öffentliche Adresse (steckt in den QR-Codes)</figcaption></figure>
+<div class="box"><b>Läuft auch ohne Docker</b><p>Wer Node.js ≥ 18 installiert hat, kann im Ordner auch direkt <code>node src/server.js</code> starten (Passwörter als Umgebungsvariablen, Port 8080). Für den Turniertag ist Docker bequemer, weil es von selbst wieder startet.</p></div>
+
+<h2>9 · Feste IP-Adresse und öffentliche Adresse</h2>
+<p>Die Tablets und QR-Codes merken sich die Adresse des PCs. Sie darf sich also <b>nicht ändern</b>.</p>
+<ol class="steps">
+  <li>Aktuelle Adresse herausfinden: <b>Windows</b> PowerShell → <code>ipconfig</code>, beim WLAN- bzw. Ethernet-Adapter steht „IPv4-Adresse . . . : 192.168.178.50“. <b>Linux:</b> <code>hostname -I</code> (die erste Adresse) oder <code>ip -4 addr</code>.</li>
+  <li>Im <b>Router</b> eine <b>DHCP-Reservierung</b> für den PC einrichten. FRITZ!Box: Heimnetz → Netzwerk → PC bearbeiten → „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“. Bei anderen Routern heißt es „statische Zuordnung“ oder „Address Reservation“.</li>
+  <li>Diese Adresse als <code>PUBLIC_URL</code> eintragen (<code>http://192.168.178.50</code>) und neu starten: <code>docker compose up -d</code>. Oder im Admin unter Einstellungen → „Öffentliche Adresse“.</li>
+  <li>Von einem <b>Handy im selben WLAN</b> <code>http://192.168.178.50</code> öffnen – die Zuschauerseite muss erscheinen. Klappt das nicht: Abschnitt 10.</li>
+</ol>
+<div class="box warn"><b>Lieber Kabel als WLAN</b><p>Steht der PC in Reichweite des Routers, ihn per Netzwerkkabel anschließen. Dann ist der Server stabil erreichbar, auch wenn das WLAN voll ist. Die Adresse des Ethernet-Adapters nehmen.</p></div>
+
+<h2>10 · Firewall</h2>
+<h3>Windows</h3>
+<p>Docker Desktop leitet den Port vom Windows-PC an den Container weiter. Damit andere Geräte darauf zugreifen dürfen, muss die Windows-Firewall eingehende Verbindungen erlauben.</p>
+<ol class="steps">
+  <li>Das Netzwerk muss als <b>privat</b> eingestuft sein: Einstellungen → Netzwerk und Internet → WLAN/Ethernet → verbundenes Netz → Netzwerkprofil „<b>Privat</b>“.</li>
+  <li>Beim ersten Start fragt Windows oft selbst nach („Zugriff zulassen“ für Docker Desktop Backend) – für private Netzwerke zulassen.</li>
+  <li>Kommen Handys trotzdem nicht durch: Regel per PowerShell <b>als Administrator</b> anlegen:
+<pre>New-NetFirewallRule -DisplayName "Steeldart Turnier" -Direction Inbound `
+  -Protocol TCP -LocalPort 80 -Action Allow -Profile Private</pre>
+  (Bei anderem Port die Zahl anpassen.)</li>
+</ol>
+<h3>Linux</h3>
+<p>Auf den meisten Desktop- und Server-Installationen ist keine Firewall aktiv – dann ist nichts zu tun. Ist eine aktiv:</p>
+<pre>sudo ufw allow 80/tcp                                   <span class="c"># Ubuntu/Debian mit ufw</span>
+sudo firewall-cmd --permanent --add-service=http &amp;&amp; sudo firewall-cmd --reload   <span class="c"># firewalld</span></pre>
+<div class="box warn"><b>Docker und ufw</b><p>Docker trägt veröffentlichte Ports selbst in die Paketfilter ein – sie sind meist auch dann erreichbar, wenn ufw sie „verbietet“. Auf ufw allein darf man sich zum Abschotten also nicht verlassen. Wer den Port nur für bestimmte Geräte öffnen will, bindet ihn an eine Adresse (<code>"192.168.178.50:80:8080"</code>) oder regelt es im Router.</p></div>
+<div class="box stop"><b>Nicht ins Internet freigeben</b><p>Im Router <b>keine Portweiterleitung</b> auf den PC einrichten. Die Turnierverwaltung gehört ins lokale WLAN. Wer sie von außen erreichbar machen will, braucht HTTPS über einen Reverse-Proxy (z. B. Traefik oder Caddy) mit eigener Domain – das ist nicht Teil dieser Anleitung.</p></div>
+
+<h2>11 · Damit der Rechner durchläuft</h2>
+<h3>Windows</h3>
+<ul>
+  <li><b>Energieoptionen:</b> Einstellungen → System → Netzbetrieb und Akku → Bildschirm und Energiesparmodus: „Energiesparmodus nach“ = <b>Nie</b> (im Netzbetrieb). Beim Laptop: Zuklappen = „Nichts unternehmen“.</li>
+  <li><b>Windows Update:</b> Am Turniertag kein Neustart! Updates für eine Woche <b>pausieren</b> (Einstellungen → Windows Update → Updates aussetzen).</li>
+  <li><b>Docker Desktop</b> startet bei der Anmeldung (Abschnitt 4), der Container startet dank <code>restart: unless-stopped</code> von selbst. Nach einem Neustart also nur anmelden.</li>
+  <li><b>Anmelden ohne Passwort</b> ist bequem, aber nicht nötig – Docker Desktop braucht eine angemeldete Sitzung.</li>
+</ul>
+<h3>Linux</h3>
+<ul>
+  <li>Docker startet per systemd (<code>systemctl enable docker</code>, Abschnitt 5), der Container dank <code>restart: unless-stopped</code> von selbst – eine Anmeldung ist nicht nötig.</li>
+  <li><b>Kein Ruhezustand</b> (vor allem bei Laptops und Desktop-Installationen):
+<pre>sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target</pre>
+  Laptop zugeklappt weiterlaufen lassen: in <code>/etc/systemd/logind.conf</code> <code>HandleLidSwitch=ignore</code> setzen, dann <code>sudo systemctl restart systemd-logind</code>.</li>
+  <li><b>Automatische Updates mit Neustart</b> (unattended-upgrades mit <code>Automatic-Reboot</code>) für den Turniertag ausschalten.</li>
+</ul>
+<p>In beiden Fällen: Vor dem Turnier einmal komplett neu starten und prüfen, ob alles von selbst wieder hochkommt.</p>
+
+<h2 class="new">12 · HTTP ohne SSL – was zu beachten ist</h2>
+<p>Im Vereinsheim läuft die Turnierverwaltung normalerweise über einfaches <b>http://</b> mit der IP-Adresse – ein Zertifikat für eine lokale IP gibt es nicht ohne Aufwand. Das funktioniert vollständig. Ein paar Dinge sind aber anders als bei HTTPS:</p>
+<table>
+  <tr><th style="width:46mm">Was</th><th>Ohne HTTPS</th><th style="width:58mm">Was tun</th></tr>
+  <tr><td><b>Verschlüsselung</b></td><td>Passwörter, Anmelde-Cookie und Board-Codes gehen <b>unverschlüsselt</b> durchs WLAN. Wer im selben offenen WLAN mitschneidet, könnte sie lesen</td><td>WLAN mit <b>WPA2/WPA3-Passwort</b>. Kein offenes Gäste-WLAN. Eigene Passwörter, die nirgends sonst verwendet werden. Nach dem Turnier ggf. ändern</td></tr>
+  <tr><td><b>Display wach halten</b> (Tablets)</td><td>Die Board-Seite kann das Display nicht per „Wake Lock“ selbst wach halten – das erlauben Browser nur mit HTTPS. Als Ersatz spielt sie nach dem ersten Tippen ein winziges stummes Video in Schleife</td><td>Auf jedem Tablet das Display auf <b>„nie ausschalten“</b> stellen (iPad: Automatische Sperre „Nie“), Ladekabel dran</td></tr>
+  <tr><td><b>„Nicht sicher“</b></td><td>Chrome/Edge/Safari zeigen in der Adressleiste „Nicht sicher“</td><td>Normal, kann ignoriert werden</td></tr>
+  <tr><td><b>Automatisch https://</b></td><td>Manche Browser versuchen zuerst <code>https://</code> (Chrome „Immer sichere Verbindungen verwenden“, HTTPS-Only-Modus in Firefox/Edge). Das schlägt fehl, und es kommt eine Warnung</td><td>Adresse immer mit <b>http://</b> eintippen, QR-Codes enthalten es schon. Bei der Warnung „Weiter zur Website“ wählen, oder die Option im Browser für diese Seite ausschalten</td></tr>
+  <tr><td><b>Zum Startbildschirm</b></td><td>iPad: „Zum Home-Bildschirm“ öffnet die Seite im Vollbild. Android/Chrome legt bei HTTP nur eine Verknüpfung an, die Adressleiste bleibt sichtbar</td><td>Auf Android die <b>App-Fixierung</b> nutzen; die Adressleiste stört beim Tippen nicht</td></tr>
+  <tr><td><b>Ton, Sprachausgabe, Vollbild</b></td><td>Funktionieren auch ohne HTTPS (Ton nach einem Klick auf den Lautsprecher)</td><td>–</td></tr>
+  <tr><td><b>Anmelde-Cookie</b></td><td>Wird ohne das Merkmal „Secure“ gesetzt (mit HTTPS hinter einem Proxy automatisch mit)</td><td>–</td></tr>
+</table>
+<h3>WLAN ohne Internet: Handys springen ins Mobilfunknetz</h3>
+<p>Hat das Turnier-WLAN keinen Internetzugang, merken Android-Handys das und schicken Anfragen über die mobilen Daten – dann ist <code>http://192.168.…</code> nicht erreichbar. Beim Verbinden erscheint meist „Kein Internetzugriff – verbunden bleiben?“: <b>Ja / Verbunden bleiben</b> wählen. Sicherer: Router mit Internet, oder mobile Daten kurz ausschalten.</p>
+<h3>IP-Adresse statt Name</h3>
+<p>Namen wie <code>turnier.local</code> funktionieren nicht auf allen Geräten zuverlässig (vor allem Android). Die IP-Adresse geht immer. Wer einen Namen will, trägt ihn im Router als lokalen DNS-Eintrag ein – und achtet darauf, dass der DHCP-Server nur den Router als DNS verteilt (sonst fragen Handys an ihm vorbei bei öffentlichen DNS-Servern nach).</p>
+
+<h2>13 · Geräte einrichten</h2>
+<div class="side r">
+  <div>
+    <h4>QR-Codes drucken</h4>
+    <p>Admin → Einstellungen → <span class="k blue">QR-Codes anzeigen</span> (Seite <code>/qr</code>) und drucken: ein Blatt je Board (nur zum Einrichten der Tablets, <b>nicht aushängen</b>) und eins für die Zuschauer (aushängen). Die QR-Codes enthalten die <b>öffentliche Adresse</b> – erst drucken, wenn die feste IP stimmt.</p>
+    <h4>Tablets</h4>
+    <p>Ins Turnier-WLAN, Board-QR-Code scannen, „Zum Home-Bildschirm“, Display nie aus, Ladekabel. Pro Board bedient nur das erste Gerät, das die Seite öffnet, das Spiel. Details in der Anleitung für die Turnierleitung.</p>
+    <h4>Beamer-Rechner</h4>
+    <p>Browser auf <code>http://192.168.178.50/infoscreen</code>, Doppelklick = Vollbild. Für Dauerbetrieb Chrome im Kiosk-Modus, z. B. als Verknüpfung:</p>
+<pre><span class="c">Windows:</span> chrome.exe --kiosk --autoplay-policy=no-user-gesture-required http://192.168.178.50/infoscreen
+<span class="c">Linux:</span>   chromium --kiosk --autoplay-policy=no-user-gesture-required http://192.168.178.50/infoscreen</pre>
+    <p>Ton: oben rechts auf das Lautsprecher-Symbol klicken.</p>
+  </div>
+  <figure><img src="img/qr-seite.png" alt="" style="max-height:115mm"><figcaption>Seite /qr: ein Blatt je Board</figcaption></figure>
+</div>
+<div class="box stop"><b>Infoscreen nicht mit „localhost“ öffnen</b><p>Der QR-Code, den der Infoscreen zeigt, enthält die Adresse, unter der der Beamer-Browser die Seite geöffnet hat. Läuft der Beamer am Server-PC mit <code>http://localhost/infoscreen</code>, zeigt der QR-Code „localhost“ – und die Handys finden nichts. Deshalb auch am Server-PC die <b>IP-Adresse</b> verwenden.</p></div>
+<figure class="w70"><img src="img/infoscreen-qr.png" alt=""><figcaption>Infoscreen mit QR-Code – unten links steht die Adresse, die im Code steckt</figcaption></figure>
+<h4>LED-Laufschrift (optional)</h4>
+<p>Eine MagicMatrix im selben Netz: Admin → LED-Matrix → Verbindung → „LED-Matrix ansteuern“ und ihre IP-Adresse eintragen, „Test senden“. Der Server schickt Lauftext und Animationen per HTTP an die Matrix.</p>
+
+<h2>14 · Betrieb: Update, Sicherung, Probelauf</h2>
+<table>
+  <tr><th style="width:46mm">Aufgabe</th><th>So geht’s (PowerShell bzw. Terminal im Ordner <code>steeldart</code>)</th></tr>
+  <tr><td>Stoppen / starten</td><td><code>docker compose down</code> bzw. <code>docker compose up -d</code> – die Daten bleiben im Ordner <code>data</code></td></tr>
+  <tr><td>Protokoll ansehen</td><td><code>docker compose logs -f --tail 100</code></td></tr>
+  <tr><td>Update einspielen</td><td><code>docker compose pull</code>, dann <code>docker compose up -d</code> (der Ordner <code>data</code> bleibt). Admin → Einstellungen zeigt ganz unten die Version. <b>Nicht am Turniertag</b> – vorher aktualisieren und testen. Wer eine bestimmte Version festhalten will, schreibt statt <code>:latest</code> deren Kennung (z. B. <code>:b068dad</code>)</td></tr>
+  <tr><td>Sicherung</td><td>Admin → Einstellungen → „Sicherung herunterladen“ (eine JSON-Datei). Automatisch: <code>data/backups/</code> alle 5 Minuten, außerdem <code>data/state.json</code> mit dem aktuellen Stand. Der Ordner <code>data</code> lässt sich einfach mitkopieren</td></tr>
+  <tr><td>Sicherung zurückspielen</td><td>Admin → Einstellungen → „Sicherung einspielen“ (nur Admin)</td></tr>
+  <tr><td>Neues Turnier</td><td>Admin → Einstellungen → „Turnierdaten löschen“ (Einstellungen und Board-Codes bleiben)</td></tr>
+  <tr><td>Passwort ändern</td><td>In <code>docker-compose.yml</code> ändern, dann <code>docker compose up -d</code></td></tr>
+</table>
+<h3>Probelauf mit Testmodus</h3>
+<p>Für einen Probelauf kann der Admin Spiele per „Bot“ simulieren lassen. Dazu in <code>docker-compose.yml</code> unter <code>environment</code> zusätzlich <code>DEMO: "1"</code> eintragen, neu starten und im Admin unter Einstellungen → Turnier das Häkchen <b>Testmodus</b> setzen. Im Reiter Spielbetrieb erscheinen dann Knöpfe „1 Spiel“, „10 Spiele“, „Bis Vorrunde fertig“, „Bis Turnierende“.</p>
+<div class="box stop"><b>Vor dem echten Turnier</b><p><code>DEMO</code> wieder entfernen, <code>docker compose up -d</code>, und unter Einstellungen „Turnierdaten löschen“. Im echten Turnier darf der Testmodus nicht aktiv sein.</p></div>
+
+<h2>15 · Fehlersuche</h2>
+<table>
+  <tr><th style="width:58mm">Problem</th><th>Lösung</th></tr>
+  <tr><td><code>docker</code> wird nicht gefunden / „cannot connect to the Docker daemon“</td><td>Windows: Docker Desktop läuft nicht – starten und warten, bis unten links „Engine running“ steht. Linux: <code>sudo systemctl start docker</code></td></tr>
+  <tr><td>Linux: „permission denied … docker.sock“</td><td>Benutzer ist noch nicht in der Gruppe <code>docker</code> wirksam – ab- und wieder anmelden (Abschnitt 5)</td></tr>
+  <tr><td>„port is already allocated“ / Port 80 belegt</td><td>Ein anderes Programm (IIS, Skype, anderer Webserver) nutzt Port 80. In <code>ports</code> <code>"8080:8080"</code> nehmen und <code>PUBLIC_URL</code> mit <code>:8080</code></td></tr>
+  <tr><td>Am Server geht <code>http://localhost</code>, Handys erreichen nichts</td><td>Gleiches WLAN? Windows: Netzwerkprofil „Privat“? Firewall-Regel (Abschnitt 10)? Handy hängt im Mobilfunk (Abschnitt 12)? WLAN mit „Client-Isolation“/Gästemodus lässt Geräte nicht miteinander reden – im Router ausschalten bzw. normales WLAN verwenden</td></tr>
+  <tr><td>Tablets zeigen nach Tagen „nicht erreichbar“</td><td>IP des PCs hat sich geändert → DHCP-Reservierung (Abschnitt 9)</td></tr>
+  <tr><td>Container startet nicht, „unhealthy“</td><td><code>docker compose logs</code> lesen. Häufig: Tippfehler in der YAML-Datei (Einrückung mit Leerzeichen, keine Tabs)</td></tr>
+  <tr><td>Browser meldet „Diese Website kann keine sichere Verbindung bereitstellen“</td><td>Er versucht <code>https://</code>. Adresse mit <code>http://</code> eintippen bzw. Abschnitt 12</td></tr>
+  <tr><td>Tablet-Display geht aus</td><td>Display-Einstellung „nie“; ohne HTTPS hält die Seite es nicht selbst wach</td></tr>
+  <tr><td>Kein Ton am Beamer</td><td>Lautsprecher-Symbol oben rechts anklicken (nach jedem Neuladen); Windows-Lautstärke; im Admin Reiter Infoscreen „Ton: An“</td></tr>
+  <tr><td>Uhrzeiten um eine Stunde falsch</td><td><code>TZ: Europe/Berlin</code> in der YAML-Datei</td></tr>
+</table>
+
+<h2 class="new">16 · Anhang: Windows ohne Docker Desktop</h2>
+<p>Statt Docker Desktop kann man unter Windows die Docker Engine direkt im Ubuntu der WSL installieren (wie in Abschnitt 5). Das ist schlanker und lizenzfrei, aber etwas mehr Handarbeit – vor allem beim Netzwerk.</p>
+<ol class="steps">
+  <li>systemd in WSL einschalten: im Ubuntu-Fenster
+<pre>sudo tee /etc/wsl.conf &lt;&lt;'EOF'
+[boot]
+systemd=true
+EOF</pre>
+  dann in der PowerShell <code>wsl --shutdown</code> und Ubuntu neu öffnen.</li>
+  <li>Docker Engine installieren (offizielles Skript) und den eigenen Benutzer berechtigen:
+<pre>curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER   <span class="c"># danach Ubuntu-Fenster neu öffnen</span></pre></li>
+  <li>In Ubuntu einen Ordner anlegen (z. B. <code>~/steeldart</code>), dort die <code>docker-compose.yml</code> aus Abschnitt 7 speichern und <code>docker compose up -d</code>.</li>
+  <li><b>Netzwerk:</b> Ohne Docker Desktop sind Ports der WSL zunächst nur am PC selbst (<code>localhost</code>) erreichbar, nicht für andere Geräte. Unter Windows 11 (ab 22H2) hilft der <b>gespiegelte Netzwerkmodus</b>: Datei <code>%UserProfile%\.wslconfig</code> anlegen mit
+<pre>[wsl2]
+networkingMode=mirrored</pre>
+  <code>wsl --shutdown</code>, neu öffnen. Dann zusätzlich die Hyper-V-Firewall für WSL öffnen (PowerShell als Administrator):
+<pre>Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' `
+  -DefaultInboundAction Allow</pre>
+  und die Windows-Firewall-Regel aus Abschnitt 10.</li>
+  <li><b>Autostart:</b> WSL startet nicht von selbst mit Windows. Eine Aufgabe in der Aufgabenplanung „Bei Anmeldung“ mit dem Befehl <code>wsl.exe -d Ubuntu --exec sleep infinity</code> hält WSL und damit Docker am Laufen.</li>
+</ol>
+<div class="box"><b>Empfehlung</b><p>Unter Windows ist Docker Desktop der einfachere Weg. Am robustesten ist ein kleiner Linux-Rechner (Mini-PC oder Raspberry Pi mit Debian) nach Abschnitt 5 – ohne die Windows-Besonderheiten bei Netzwerk und Autostart.</p></div>
+
+</body>
+</html>

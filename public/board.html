@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#1f2124">
+<title>Board</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/static/img/favicon_180.png">
+<link rel="stylesheet" href="/static/css/app.css">
+<style>
+html,body{height:100%;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--steel3);border-bottom:4px solid var(--blue)}
+.bar .bn{font-family:Redwing,sans-serif;font-size:26px;line-height:1}
+.bar .lbl{flex:1;color:var(--mute);font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--win);flex:none}
+.bar .crest{height:32px;width:auto;flex:none}
+.dot.off{background:var(--bad)}
+.offline{background:var(--bad);color:#fff;text-align:center;font-weight:700;padding:6px;font-size:15px}
+/* Seiten dürfen scrollen, wenn sie nicht passen (z. B. Einstellungen freies Spiel); das Scoring passt immer genau */
+main{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.center{flex:1;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;align-items:center;text-align:center;padding:20px;gap:14px}
+.big{font-family:Redwing,sans-serif;font-size:clamp(40px,11vw,88px);line-height:1}
+.hint{color:var(--mute);font-size:18px;max-width:30em}
+
+/* Begrüßung */
+.greet{flex:1;display:flex;flex-direction:column;gap:14px;padding:16px;justify-content:center;justify-content:safe center}
+.pcard{background:var(--steel2);border:3px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
+.pcard .nm{font-family:Redwing,sans-serif;font-size:clamp(30px,7vw,52px);line-height:1.05}
+.pcard.ok{border-color:var(--win)}
+.pcard.hl{border-color:var(--warn);background:#3d3420}
+.okbtn{font:inherit;font-size:22px;font-weight:700;min-height:64px;min-width:60%;border-radius:8px;border:2px solid var(--line);background:var(--steel3);color:var(--ink)}
+.pcard.ok .okbtn{background:var(--win);border-color:var(--win)}
+.vs{text-align:center;color:var(--dim);font-size:20px}
+.schiri{text-align:center;font-size:20px}
+.schiri b{font-weight:700}
+.schiri.miss{color:var(--warn)}
+.wide{font:inherit;font-size:24px;font-weight:700;min-height:72px;border-radius:8px;border:0;background:var(--blue);color:#fff;width:100%}
+.wide:disabled{opacity:.4}
+
+/* Scoring */
+.score{flex:1;display:flex;flex-direction:column;min-height:0}
+.players{display:grid;grid-template-columns:1fr 1fr}
+.pl{padding:8px 10px 6px;background:#3a3d42;position:relative;text-align:center;border-bottom:3px solid transparent}
+.pl.act{background:#17407f;border-bottom-color:var(--blue2)}
+.pl .nm{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .nm::before{content:'';display:inline-block;width:0;height:0;margin-right:6px;vertical-align:middle}
+.pl.act .nm::before{border:7px solid transparent;border-left:10px solid #fff;border-right:0}
+.pl .rest{font-family:Redwing,sans-serif;font-size:clamp(56px,17vw,120px);line-height:1;margin-top:4px}
+.pl .sub2{display:flex;justify-content:space-between;font-size:13px;color:#cfd3da}
+.pl.bust .rest{color:#ffb4ad}
+.legs{display:flex;justify-content:center;gap:28px;background:var(--plate);color:#2a2c2f;font-weight:700;font-size:18px;padding:3px 0}
+.legs span{min-width:2ch;text-align:center}
+.vrow{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #000}
+.vrow button{font:inherit;font-weight:700;font-size:16px;background:#b9bbb8;color:#1f2124;border:0;border-right:1px solid #000;min-height:52px}
+.vsum{display:flex;align-items:center;justify-content:center;font-family:Redwing,sans-serif;font-size:36px;background:#3a3d42}
+.vsum.bust{color:#ffb4ad;font-size:28px}
+.vsum.fin{color:#8fe3ad;font-size:28px}
+.darts{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#2f3236;font-size:18px;min-height:40px;gap:10px}
+.darts .co{color:#8fe3ad;font-weight:700;font-size:16px;text-align:right}
+.mods{display:grid;grid-template-columns:1fr 1fr}
+.mods .k{min-height:clamp(64px,9dvh,110px);font-size:clamp(22px,5.5vw,34px)}
+.keys{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:1fr;min-height:0}
+.k{font:inherit;font-size:clamp(20px,5.5vw,34px);font-weight:700;background:#a6a8a5;color:#1a1b1d;border:1px solid #1a1b1d;border-radius:0;min-height:44px;padding:0}
+.k:active,.k.flash{filter:brightness(1.35)}
+.k.mod{font-size:clamp(18px,4.5vw,26px);background:#9c9e9b}
+.k.mod[aria-pressed=true]{background:var(--blue);color:#fff}
+.k.clr{background:var(--bad);color:#fff}
+.k.help{background:#0c1a5c;color:#fff;font-size:clamp(16px,4vw,24px)}
+.k.okk{background:var(--win);color:#fff}
+.k:disabled{opacity:.45}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;background:var(--steel3);font-size:14px;color:var(--mute)}
+.foot .fr{display:flex;gap:8px}
+.foot button.on{color:var(--text,#f4f4f0);border-color:var(--blue2,#5d86f0)}
+.foot button{font:inherit;font-size:13px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:4px;padding:6px 8px}
+
+/* Overlay / Dialog */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.dlg{background:var(--steel2);border:2px solid var(--blue);border-radius:10px;padding:20px;width:100%;max-width:520px;max-height:92dvh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.dlg h2{margin:0}
+.dlg .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlg .btn{min-height:56px;font-size:19px}
+.dlg .btn.confirm{flex-direction:column;line-height:1.2;padding:10px}
+.dlg .btn.confirm small{font-size:14px;font-weight:600;opacity:.85}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{font:inherit;text-align:left;background:#202225;border:2px solid var(--line);color:var(--ink);border-radius:6px;padding:10px;min-height:60px}
+.opt b{font-family:Redwing,sans-serif;font-weight:500;font-size:28px;display:block;line-height:1}
+.opt span{font-size:14px;color:var(--mute)}
+.opt[aria-pressed=true]{border-color:var(--blue2);background:#1b2a55}
+.dlg input{width:100%;font-size:22px;text-align:center}
+.legrows .x{font:inherit;min-height:48px;min-width:48px;border-radius:6px;border:2px solid var(--line);background:var(--steel3);color:var(--ink)}
+.legrows{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:18px}
+.legrows .h{font-size:15px;color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legsum{font-weight:700;margin:0}
+.legsum.err{color:#ffb4ad}
+.win{font-family:Redwing,sans-serif;font-size:clamp(34px,8vw,56px);line-height:1.05;text-align:center}
+.help-list{margin:0;padding-left:20px;line-height:1.5}
+.next{display:grid;gap:6px;width:100%;max-width:420px}
+.next div{background:var(--steel2);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:17px}
+.anim .pcard{transition:border-color .08s,background .08s}
+/* Freies Spiel: orange statt blau, damit klar ist, dass es nicht zählt */
+.freebar{background:#ff9a1f;color:#1a1b1d;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;font-size:16px}
+.freebar button{font:inherit;font-size:15px;font-weight:700;background:#1a1b1d;color:#fff;border:0;border-radius:4px;padding:8px 12px}
+.freebar.wait{background:var(--bad);color:#fff}
+.freebar.wait button{background:#fff;color:var(--bad)}
+body.free .bar{background:#5c3300;border-bottom-color:#ff9a1f}
+body.free .pl.act{background:#8a4b00;border-bottom-color:#ff9a1f}
+body.free .k.mod[aria-pressed=true]{background:#ff9a1f;color:#1a1b1d}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.seg button{font:inherit;font-size:clamp(14px,3.8vw,20px);padding:0 4px;font-weight:700;min-height:48px;border-radius:6px;border:2px solid var(--line);background:var(--steel3);color:var(--ink)}
+.seg button[aria-pressed=true]{background:#ff9a1f;border-color:#ff9a1f;color:#1a1b1d}
+.fset{flex:1 0 auto;display:flex;flex-direction:column;gap:8px;padding:14px 16px 24px;max-width:620px;width:100%;margin:0 auto;justify-content:center;justify-content:safe center}
+.fset label{margin:6px 0 0}
+.fset h2{font-size:26px}
+.fset input{width:100%;font-size:20px;min-height:46px;padding:6px 12px}
+.pick{cursor:pointer}
+.alt{color:var(--mute);font-size:16px;text-align:center;margin:0}
+video.wach{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0;left:0}
+</style>
+</head>
+<body>
+<div class="bar"><span class="bn" id="bn">Board</span><span class="lbl" id="lbl"></span><span class="dot" id="dot" title="Verbindung"></span><img class="crest" src="/static/img/logo.png" alt="SpVgg Leidringen"></div>
+<div class="freebar hide" id="freebar"></div>
+<div class="offline hide" id="offline">Keine Verbindung – Eingaben werden nachgereicht</div>
+<main id="main"><div class="center"><p class="hint">Lädt …</p></div></main>
+<video class="wach" id="wach" src="/static/media/wach.mp4" muted playsinline loop preload="auto"></video>
+<script src="/static/js/common.js"></script>
+<script src="/static/js/scoring.js"></script>
+<script src="/static/js/ton.js"></script>
+<script>
+{
+  const S = window.Scoring;
+  const esc = T.esc;
+  const $ = (id) => document.getElementById(id);
+  // /training: freies Spiel ganz ohne Turnier (kein Board-Code, nichts geht an den Server)
+  const TRAINING = location.pathname.replace(/\/+$/, '') === '/training';
+  const token = TRAINING ? 'training' : location.pathname.split('/').pop();
+  // Gerätekennung: nur ein Gerät bedient das Board (das erste, das die Seite öffnet)
+  const DEVICE = (() => {
+    const rnd = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+    try { let d = localStorage.getItem('steeldart-geraet'); if (!d) { d = rnd(); localStorage.setItem('steeldart-geraet', d); } return d; } catch { return rnd(); }
+  })();
+  const main = $('main');
+
+  let D = null;          // letzte Daten vom Server
+  let M = null;          // aktuelles Spiel: {id, info, live}  (live = Serverstand + noch nicht bestätigte Eingaben)
+  let queue = [];        // Aufnahmen/Rückgängig, die noch zum Server müssen
+  let busy = false;      // Anfrage unterwegs
+  let pending = [];      // Pfeile der laufenden Aufnahme (nur lokal)
+  let mode = 1;          // 1 Single, 2 Double, 3 Triple
+  let sentFor = null;    // Spiel, dessen Ergebnis gesendet wurde
+  let thanksUntil = 0;   // „Danke!“ kurz stehen lassen, auch wenn schon das nächste Spiel aufgerufen ist
+  let intro = null;      // Los-Animation: {phase, starter}
+  let modal = null;      // offener Dialog (Funktion, die ihn rendert)
+  let F = null;          // freies Spiel (nur auf dem Tablet, zählt nicht): {names, start, target, live, setup}
+
+  const FKEY = 'freies-spiel-' + token;
+  try { F = JSON.parse(localStorage.getItem(FKEY)) || null; } catch { F = null; }
+  const saveFree = () => { try { if (F) localStorage.setItem(FKEY, JSON.stringify(F)); else localStorage.removeItem(FKEY); } catch { /* privat */ } };
+  const freeName = (i) => (F.names[i] || '').trim() || `Spieler ${i + 1}`;
+  const freeMatch = () => ({ id: 'free', a: { name: freeName(0) }, b: { name: freeName(1) }, kind: 'legs', target: F.target, label: 'Freies Spiel' });
+  // Auswahl im freien Spiel: Single/Double Out, 1 Leg bis Best of 7 (ältere gespeicherte Werte angleichen)
+  const freeCtx = () => { if (!['single', 'double'].includes(F.out)) F.out = 'double'; F.target = Math.min(Math.max(F.target || 2, 1), 4); M = { id: 'free', info: { kind: 'legs', target: F.target, start: F.start, out: F.out }, live: F.live }; };
+  const newFree = (names) => ({ names: names || ['', ''], start: 501, target: 2, out: 'double', setup: true, live: { ok: { a: true, b: true }, starter: null, visits: [], schiri: null, seq: 0 } });
+  if (TRAINING && !F) { F = newFree(); saveFree(); }
+  if (F) freeCtx();
+
+  // ---------- Display wach halten (ohne HTTPS kein Wake-Lock) ----------
+  const wake = () => {
+    if (navigator.wakeLock && window.isSecureContext) navigator.wakeLock.request('screen').catch(() => {});
+    const v = $('wach'); if (v.paused) v.play().catch(() => {});
+  };
+  document.addEventListener('pointerdown', wake, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+
+  // ---------- Daten ----------
+  const reload = TRAINING ? () => {} : T.live(`/api/board/${token}?device=${encodeURIComponent(DEVICE)}`, onData, (e) => {
+    if (e.status === 404) main.innerHTML = '<div class="center"><div class="big">?</div><p class="hint">Unbekannter Board-Code. Bitte den QR-Code dieses Boards von der Turnierleitung neu scannen.</p></div>';
+    else setOnline(false);
+  });
+  if (TRAINING) {
+    D = { board: null, name: 'Training', phase: 'setup', match: null, next: [], lock: { mine: true } };
+    $('bn').textContent = 'Training'; document.title = 'Training · Steeldart'; $('dot').classList.add('hide');
+    setTimeout(draw, 0);
+  }
+
+  function onData(d) {
+    setOnline(true);
+    D = d;
+    $('bn').textContent = 'Board ' + d.board;
+    document.title = 'Board ' + d.board;
+    if (F) return draw();
+    const m = d.match;
+    if (!m) { M = null; queue = []; pending = []; intro = null; return draw(); }
+    if (sentFor && sentFor !== m.id) sentFor = null;
+    if (!M || M.id !== m.id) { M = null; queue = []; pending = []; mode = 1; intro = null; }
+    if (!queue.length && !busy) M = { id: m.id, info: { kind: m.kind, target: m.target }, live: d.live ? JSON.parse(JSON.stringify(d.live)) : null };
+    draw();
+  }
+
+  function setOnline(on) {
+    $('dot').classList.toggle('off', !on);
+    $('offline').classList.toggle('hide', on || !queue.length);
+  }
+
+  async function post(body) {
+    return T.api(`/api/board/${token}/live`, { matchId: M.id, device: DEVICE, ...body });
+  }
+
+  // Direkte Aktionen (OK, Los, Senden, Notfall) – brauchen Verbindung
+  async function act(body) {
+    if (queue.length) { T.toast('Bitte warten, Eingaben werden noch übertragen.', true); return null; }
+    try { const r = await post({ seq: M.live.seq, ...body }); M.live.seq = r.seq; return r; }
+    catch (e) { T.toast(e.status ? e.message : 'Keine Verbindung zum Server.', true); if (e.status === 423) queue = []; reload(); return null; }
+    finally { reload(); }
+  }
+
+  // Aufnahmen und Rückgängig: sofort anzeigen, der Reihe nach übertragen
+  function enqueue(item) {
+    item.seq = M.live.seq; M.live.seq++;
+    queue.push(item); pump();
+  }
+  async function pump() {
+    if (busy || !queue.length || !M) return;
+    busy = true;
+    const it = queue[0];
+    try {
+      await post(it);
+      queue.shift(); busy = false; setOnline(true);
+      if (queue.length) pump(); else reload();
+    } catch (e) {
+      busy = false;
+      if (!e.status) { setOnline(false); setTimeout(pump, 2000); return; }
+      queue = []; pending = [];
+      T.toast(e.message || 'Fehler – Stand wird neu geladen.', true);
+      reload();
+    }
+  }
+
+  // Laufende Aufnahme sofort an Beamer/Zuschauer melden (wird nicht gespeichert; Fehler egal)
+  function sendPending() {
+    if (F || !M || !M.live || M.id === 'free') return;
+    // n = Zahl der schon bestätigten Aufnahmen – kommt die Meldung erst nach dem OK an, wird sie verworfen
+    fetch(`/api/board/${token}/dart`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ matchId: M.id, n: M.live.visits.length, darts: pending, device: DEVICE }) }).catch(() => {});
+  }
+
+  // Automatisches Neuladen nach einem Update nur, wenn gerade nichts eingegeben wird
+  T.canReload = () => !pending.length && !queue.length && !busy && !intro && !modal;
+
+  // ---------- Bildschirme ----------
+  function draw() {
+    if (!D) return;
+    document.body.classList.toggle('free', !!F);
+    const fb = $('freebar');
+    if (F) {
+      const w = D.match;
+      fb.className = 'freebar' + (w ? ' wait' : '') + (TRAINING ? ' hide' : '');
+      fb.innerHTML = w ? `<span>Turnierspiel wartet: ${esc(w.a.name)} – ${esc(w.b.name)}</span><button data-k="freeexit">Zurück zum Turnier</button>`
+        : '<span>FREIES SPIEL – zählt nicht fürs Turnier</span><button data-k="freeexit">Zurück zum Turnier</button>';
+      $('lbl').textContent = `${TRAINING ? '' : 'Freies Spiel · '}${F.start} ${S.OUT[F.out || 'double'].label} · ${F.target === 1 ? '1 Leg' : `Best of ${F.target * 2 - 1}`}`;
+      if (F.setup) return drawFreeSetup();
+      if (!F.live.starter || intro) return drawGreet(freeMatch());
+      return drawScore(freeMatch());
+    }
+    fb.className = 'freebar hide';
+    if (D.lock && !D.lock.mine) return drawLocked();
+    const m = D.match;
+    $('lbl').textContent = m ? `${m.label} · ${m.kind === 'shootout' ? 'Shootout 5 × 3 Pfeile' : `501 Double-Out · Best of ${m.target * 2 - 1}`}` : D.name;
+    if (Date.now() < thanksUntil) { setTimeout(draw, thanksUntil - Date.now() + 20); return drawThanks(); }
+    if (!m) return drawWaiting();
+    if (sentFor === m.id) return drawThanks();
+    if (!M.live) return drawNoScoring(m);
+    if (!M.live.starter || intro) return drawGreet(m);
+    drawScore(m);
+  }
+
+  function drawWaiting() {
+    const next = (D.next || []).map((x) => `<div>${esc(x.a.name)} – ${esc(x.b.name)}</div>`).join('');
+    main.innerHTML = `<div class="center">
+      ${sentFor ? '<div class="big" style="color:var(--win)">Danke!</div><p class="hint">Bitte Board freimachen.</p>' : ''}
+      <div class="big">Board ${D.board}</div>
+      <p class="hint">${D.phase === 'done' ? 'Das Turnier ist beendet. Danke fürs Mitmachen!' : D.phase === 'setup' ? 'Das Turnier hat noch nicht begonnen.' : 'Gleich geht’s weiter – das nächste Spiel erscheint hier automatisch.'}</p>
+      ${next ? `<p class="muted" style="margin:10px 0 0">Demnächst</p><div class="next">${next}</div>` : ''}
+      <button class="btn" data-k="free" style="margin-top:24px;border-color:#ff9a1f;color:#ffc27a">Freies Spiel (außerhalb des Turniers)</button></div>`;
+    closeModal();
+  }
+
+  function drawLocked() {
+    closeModal();
+    main.innerHTML = `<div class="center"><div class="big" style="font-size:44px">Board ${D.board}</div>
+      <p class="hint"><b>Dieses Board wird schon von einem anderen Gerät bedient.</b><br>Damit nur ein Schiri tippt, kann hier nichts eingegeben werden.</p>
+      ${D.lock.stale ? '<button class="wide" data-k="claim">Dieses Gerät übernehmen</button><p class="muted" style="margin:0">Das andere Gerät war einige Minuten nicht aktiv.</p>'
+        : '<p class="muted">Ist das andere Gerät ausgefallen? Die Turnierleitung kann es im Admin freigeben (Board-Kachel → „Gerät freigeben“). Nach 3 Minuten ohne Aktivität kann man es auch hier übernehmen.</p>'}
+      <button class="btn" data-k="free" style="margin-top:12px;border-color:#ff9a1f;color:#ffc27a">Freies Spiel (außerhalb des Turniers)</button></div>`;
+  }
+
+  function drawFreeSetup() {
+    // nicht neu zeichnen, während ein Name getippt wird (Turnier-Updates kommen laufend)
+    if (document.activeElement && ['fa', 'fb'].includes(document.activeElement.id)) return;
+    const seg = (k, vals, cur, lbl) => `<div class="seg">${vals.map((v) => `<button data-k="${k}" data-v="${v}" aria-pressed="${v === cur}">${lbl(v)}</button>`).join('')}</div>`;
+    main.innerHTML = `<div class="fset">
+      <h2 style="margin:0">${TRAINING ? 'Training' : 'Freies Spiel'}</h2>
+      <p class="muted" style="margin:0">${TRAINING ? 'Läuft nur auf diesem Gerät, es wird nichts übertragen. Der Spielstand bleibt in diesem Browser.' : 'Läuft nur auf diesem Tablet und zählt nicht fürs Turnier.'}</p>
+      <label for="fa">Spieler 1</label><input id="fa" value="${esc(F.names[0])}" placeholder="Spieler 1" autocomplete="off">
+      <label for="fb">Spieler 2</label><input id="fb" value="${esc(F.names[1])}" placeholder="Spieler 2" autocomplete="off">
+      <label>Punkte</label>${seg('fstart', [301, 501, 701], F.start, (v) => v)}
+      <label>Finish</label>${seg('fout', ['single', 'double'], F.out || 'double', (v) => S.OUT[v].label)}
+      <label>Spiellänge</label>${seg('flegs', [1, 2, 3, 4], F.target, (v) => (v === 1 ? '1 Leg' : `Best of ${v * 2 - 1}`))}
+      <button class="wide" data-k="draw" style="margin-top:10px;min-height:60px;background:#ff9a1f;color:#1a1b1d">Auslosen, wer beginnt</button></div>`;
+    main.oninput = (e) => { if (e.target.id === 'fa') F.names[0] = e.target.value; if (e.target.id === 'fb') F.names[1] = e.target.value; saveFree(); };
+  }
+
+  function drawThanks() {
+    main.innerHTML = `<div class="center"><div class="big" style="color:var(--win)">Danke!</div>
+      <p class="hint">Das Ergebnis ist angekommen${D.requireConfirm ? ' und wird von der Turnierleitung freigegeben' : ''}. Bitte Board freimachen – das nächste Spiel erscheint gleich.</p></div>`;
+    closeModal();
+  }
+
+  function drawNoScoring(m) {
+    main.innerHTML = `<div class="center"><div class="big" style="font-size:40px">${esc(m.a.name)}<br><span class="muted" style="font-size:24px">gegen</span><br>${esc(m.b.name)}</div>
+      <p class="hint">Für dieses Spiel gibt es kein Scoring. Bitte das Ergebnis direkt eintragen.</p>
+      <button class="wide" data-k="manual">Ergebnis eintragen</button></div>`;
+  }
+
+  const schiriHTML = () => {
+    const s = M.live.schiri;
+    return s ? `<div class="schiri">Schiri: <b>${esc(s)}</b></div>` : '<div class="schiri miss">Schiri: kommt von der Turnierleitung</div>';
+  };
+
+  function drawGreet(m) {
+    const L = M.live;
+    const card = (p, who) => {
+      const hl = intro && intro.hl === who, ok = L.ok[who];
+      const pick = intro && intro.phase === 'done';
+      return `<div class="pcard ${ok && !intro ? 'ok' : ''} ${hl ? 'hl' : ''} ${pick ? 'pick' : ''}" ${pick ? `data-k="setstarter" data-who="${who}"` : ''}><div class="nm">${esc(p.name)}</div>
+        ${intro ? (intro.phase === 'done' && intro.starter === who ? '<div style="font-size:24px;font-weight:700;color:var(--warn)">beginnt!</div>' : '<div style="height:32px"></div>')
+          : `<button class="okbtn" data-k="ok" data-who="${who}">${ok ? '✓ Bin da' : 'OK, bin da'}</button>`}</div>`;
+    };
+    let foot;
+    if (!intro) foot = `<button class="wide" data-k="draw" ${L.ok.a && L.ok.b ? '' : 'disabled'}>Auslosen, wer beginnt</button>
+      <p class="muted" style="text-align:center;margin:0">Beide tippen „OK, bin da“. Danach lost das Tablet den Anwurf aus.</p>`;
+    else if (intro.phase === 'done') foot = `<p class="alt">Doch ausgebullt oder anders vereinbart? Einfach auf den Namen tippen, der beginnt.</p>
+      <button class="wide" data-k="start">Los geht’s${F ? '' : ' – Schiri übernimmt'}</button>`;
+    else foot = '<p class="hint" style="text-align:center;margin:0 auto">Wird ausgelost …</p>';
+    main.innerHTML = `<div class="greet ${intro ? 'anim' : ''}">${card(m.a, 'a')}<div class="vs">gegen</div>${card(m.b, 'b')}${F ? '' : schiriHTML()}${foot}</div>`;
+  }
+
+  function runIntro(starter) {
+    // kurzes Hin- und Herspringen, dann der Gewinner des Loses
+    let i = 0; const steps = 14 + (starter === 'b' ? 1 : 0);
+    intro = { phase: 'spin', hl: 'a', starter };
+    const tick = () => {
+      if (!intro) return;
+      intro.hl = i % 2 === 0 ? 'a' : 'b';
+      if (++i >= steps) { intro.phase = 'done'; intro.hl = starter; draw(); return; }
+      draw(); setTimeout(tick, 60 + i * 12);
+    };
+    tick();
+  }
+
+  // ---------- Scoring-Bildschirm ----------
+  // ---------- Caller: Tablet sagt jede Aufnahme leise an (pro Gerät, Standard aus) ----------
+  const CKEY = 'steeldart-caller';
+  const callerOn = () => { try { return localStorage.getItem(CKEY) === '1'; } catch { return false; } };
+  const callerBtn = () => `<button data-k="caller" class="${callerOn() ? 'on' : ''}" title="Nach jeder Aufnahme die Punktzahl ansagen (leise)">${callerOn() ? '🔊 Ansage an' : '🔈 Ansage'}</button>`;
+  // nach einem Neuladen braucht der Browser wieder einen Tipp, bevor er sprechen darf
+  document.addEventListener('pointerdown', () => { if (callerOn() && window.Ton) Ton.unlock(); }, { capture: true });
+  // Nur die Punktzahl der Aufnahme, sonst nichts (keine Namen, kein Rest); beim Überwerfen „Überworfen“, im Shootout die Summe
+  function callerSay(darts) {
+    if (!callerOn() || !window.Ton) return;
+    try {
+      let text = String(darts.reduce((q, d) => q + S.dartScore(d), 0));
+      if (M.info.kind !== 'shootout') {
+        const r0 = S.replay(M.live, M.info), v = S.evalX01Visit(darts, r0.rest[r0.toThrow], M.info.out);
+        text = v.bust ? 'Überworfen' : String(v.score);
+      }
+      Ton.say(text, { volume: 0.7, rate: 1.05 });
+    } catch { /* Ansage ist nur Beiwerk */ }
+  }
+
+  function current() {
+    const r = S.replay(M.live, M.info);
+    if (M.info.kind === 'shootout') {
+      const sum = pending.reduce((s, d) => s + S.dartScore(d), 0);
+      return { r, shoot: true, sum, lock: pending.length >= 3, v: null };
+    }
+    const rest = r.toThrow ? r.rest[r.toThrow] : 0;
+    const v = pending.length ? S.evalX01Visit(pending, rest, M.info.out) : null;
+    return { r, rest, v, lock: pending.length >= 3 || (v && (v.bust || v.finish)) };
+  }
+
+  function drawScore(m) {
+    const c = current(), r = c.r;
+    const shoot = c.shoot;
+    const P = (who) => {
+      const p = m[who], act = r.toThrow === who;
+      let big, sub;
+      if (shoot) {
+        big = r.sum[who] + (act ? c.sum : 0);
+        // Shootout-Average: Punkte pro Aufnahme
+        const avgS = r.count[who] ? (r.sum[who] / r.count[who]).toFixed(2) : '0.00';
+        sub = `<span>Avg ${avgS} · Aufnahme ${Math.min(r.count[who] + (act ? 1 : 0), r.count[who] + 1)}${r.extra ? ' · Stechen' : '/5'}</span><span>${r.visits.filter((x) => x.p === who).slice(-1).map((x) => 'letzte ' + x.score).join('')}</span>`;
+      } else {
+        const bust = act && c.v && c.v.bust;
+        big = act && c.v && !c.v.bust ? c.v.restAfter : r.rest[who];
+        const lv = r.lastVisit[who];
+        sub = `<span>Avg ${(who === 'a' ? r.avgA : r.avgB).toFixed(2)}</span><span>${lv ? 'letzte ' + (lv.bust ? 'Bust' : lv.score) : ''}</span>`;
+        return `<div class="pl ${act ? 'act' : ''} ${bust ? 'bust' : ''}"><div class="nm">${esc(p.name)}</div><div class="rest">${big}</div><div class="sub2">${sub}</div></div>`;
+      }
+      return `<div class="pl ${act ? 'act' : ''}"><div class="nm">${esc(p.name)}</div><div class="rest">${big}</div><div class="sub2">${sub}</div></div>`;
+    };
+    const vsum = shoot ? `<div class="vsum">${pending.length ? c.sum : '–'}</div>`
+      : c.v && c.v.bust ? '<div class="vsum bust">Überworfen</div>'
+      : c.v && c.v.finish ? '<div class="vsum fin">Finish!</div>'
+      : `<div class="vsum">${c.v ? c.v.score : '–'}</div>`;
+    const dl = [0, 1, 2].map((i) => (pending[i] ? S.dartLabel(pending[i]) : '–')).join(' / ');
+    let co = '';
+    if (!shoot && !(c.v && (c.v.bust || c.v.finish))) {
+      const restNow = c.v ? c.v.restAfter : c.rest;
+      const sug = S.checkout(restNow, 3 - pending.length, M.info.out);
+      if (sug) co = 'Finish: ' + sug;
+    }
+    const keys = [];
+    for (let n = 1; n <= 20; n++) keys.push(`<button class="k" data-k="n" data-n="${n}" ${c.lock ? 'disabled' : ''}>${n}</button>`);
+    main.innerHTML = `<div class="score">
+      <div class="players">${P('a')}${P('b')}</div>
+      ${shoot ? `<div class="legs">${r.extra ? 'Stechen – je 3 weitere Pfeile' : 'Shootout · 5 × 3 Pfeile'}</div>` : `<div class="legs"><span>${r.legsA}</span>Legs<span>${r.legsB}</span></div>`}
+      <div class="vrow"><button data-k="undo">⟲ Rückgängig</button>${vsum}</div>
+      <div class="darts"><span>${dl}</span><span class="co">${co}</span></div>
+      <div class="mods"><button class="k mod" data-k="mode" data-m="2" aria-pressed="${mode === 2}" ${c.lock ? 'disabled' : ''}>Double</button><button class="k mod" data-k="mode" data-m="3" aria-pressed="${mode === 3}" ${c.lock ? 'disabled' : ''}>Triple</button></div>
+      <div class="keys">${keys.join('')}
+        <button class="k clr" data-k="clr">CLR</button>
+        <button class="k" data-k="n" data-n="25" ${c.lock ? 'disabled' : ''}>Bull</button>
+        <button class="k help" data-k="help">Hilfe</button>
+        <button class="k" data-k="miss" ${c.lock ? 'disabled' : ''}>Miss</button>
+        <button class="k okk" data-k="okv">OK</button>
+      </div>
+      ${F ? `<div class="foot"><span>${TRAINING ? 'Training' : 'Freies Spiel – zählt nicht'}</span><span class="fr">${callerBtn()}<button data-k="freenew">Neues Spiel</button></span></div>`
+        : `<div class="foot"><span>${M.live.schiri ? 'Schiri: ' + esc(M.live.schiri) : 'Schiri: kommt von der Turnierleitung'}</span><span class="fr">${callerBtn()}<button data-k="manual">Notfall: nur Ergebnis</button></span></div>`}
+    </div>`;
+    if (r.done && !modal) openDone(m, r);
+    else if (r.done && modal && modal.isDone) paintModal(); // Bestätigungen aktualisieren
+  }
+
+  // ---------- Dialoge ----------
+  function openModal(render) { modal = render; paintModal(); }
+  function paintModal() {
+    let ov = $('ov');
+    if (!modal) { if (ov) ov.remove(); return; }
+    if (!ov) { ov = document.createElement('div'); ov.id = 'ov'; ov.className = 'ov'; document.body.appendChild(ov); }
+    ov.innerHTML = `<div class="dlg">${modal()}</div>`;
+  }
+  function closeModal() { modal = null; paintModal(); }
+
+  function ask(text, yes, no = 'Abbrechen') {
+    return new Promise((resolve) => {
+      openModal(() => `<p style="font-size:20px;margin:0">${text}</p><div class="row2"><button class="btn" data-k="ask" data-v="0">${no}</button><button class="btn primary" data-k="ask" data-v="1">${yes}</button></div>`);
+      ask.resolve = resolve;
+    });
+  }
+
+  function openDone(m, r) {
+    const w = r.winner, name = esc(m[w].name);
+    // Ergebnis aus Sicht des Siegers („gewinnt 2:1“, nicht „1:2“)
+    const [wa, wb] = r.kind === 'shootout' ? [r.scoreA, r.scoreB] : [r.legsA, r.legsB];
+    const res = w === 'a' ? `${wa}:${wb}` : `${wb}:${wa}`;
+    const legs = r.kind === 'shootout' ? '' : `<div style="text-align:center;font-size:20px;font-variant-numeric:tabular-nums">${r.legs.map((l, i) => `Leg ${i + 1}: ${l.rest.a}:${l.rest.b}`).join('<br>')}</div>
+      <p class="muted" style="text-align:center;margin:0;font-size:14px">Restpunkte am Ende jedes Legs (${esc(m.a.name)} : ${esc(m.b.name)})</p>`;
+    if (F) {
+      openModal(() => `<div class="win">${name}<br>gewinnt ${res}</div>${legs}
+        <p class="muted" style="text-align:center;margin:0">${TRAINING ? 'Training' : 'Freies Spiel'} – das Ergebnis wird nicht gespeichert.</p>
+        <button class="btn" style="background:#ff9a1f;border-color:#ff9a1f;color:#1a1b1d" data-k="freeagain">Revanche</button>
+        <button class="btn" data-k="freenew">Neues Spiel (Einstellungen)</button>
+        <button class="btn" data-k="undoDone">Rückgängig (letzte Aufnahme)</button>
+        ${TRAINING ? '' : '<button class="btn" data-k="freeexit">Zurück zum Turnier</button>'}`);
+      return;
+    }
+    // Beide Spieler bestätigen das Ergebnis (wie die Anwesenheit bei der Begrüßung); danach wertet der Server
+    const render = () => {
+      const e = (M && M.live && M.live.endOk) || {};
+      const btn = (who) => `<button class="btn confirm ${e[who] ? 'ok' : ''}" data-k="endok" data-who="${who}">${e[who] ? '✓ ' : ''}${esc(m[who].name)}<br><small>Ergebnis stimmt</small></button>`;
+      return `<div class="win">${name}<br>gewinnt ${res}</div>${legs}
+        <p class="muted" style="text-align:center;margin:0">Beide Spieler bestätigen das Ergebnis – dann wird es gewertet und das Board ist frei.</p>
+        <div class="row2">${btn('a')}${btn('b')}</div>
+        <button class="btn" data-k="undoDone">Rückgängig (letzte Aufnahme)</button>`;
+    };
+    render.isDone = true;
+    openModal(render);
+  }
+
+  function openHelp() {
+    const common = `<li>Für jeden Pfeil: erst <b>Double</b> oder <b>Triple</b> (falls nötig), dann die Zahl.</li>
+      <li><b>Bull</b> = 25, <b>Double + Bull</b> = 50 (Bullseye). <b>Miss</b> = daneben.</li>
+      <li>Nach den Pfeilen eines Spielers <b>OK</b> drücken – dann ist der andere dran.</li>
+      <li><b>CLR</b> löscht die laufende Aufnahme. <b>Rückgängig</b> löscht den letzten Pfeil bzw. die letzte Aufnahme.</li>`;
+    if (F) {
+      // Training bzw. freies Spiel: Regeln je nach Einstellung, kein Turnierbezug
+      const single = (F.out || 'double') === 'single';
+      openModal(() => `<h2>Hilfe</h2><ul class="help-list">${common}
+        <li>${single ? '<b>Single Out:</b> Das Leg ist mit jedem Pfeil beendet, der genau auf 0 trifft.' : '<b>Double Out:</b> Das Leg endet nur mit einem Double (oder Bullseye) genau auf 0.'}</li>
+        <li>Überworfen (${single ? 'Rest unter 0' : 'Rest unter 0, Rest 1 oder 0 ohne Double'}): Die Aufnahme zählt 0 – trotzdem OK drücken.</li>
+        <li>Lässt sich der Rest noch mit den verbleibenden Pfeilen auschecken, erscheint ein <b>Finish-Vorschlag</b>. „Avg“ ist der Schnitt pro 3 Pfeile.</li>
+        <li>Spiel vorbei: <b>Revanche</b> (gleiche Einstellungen, neu ausgelost) oder <b>Neues Spiel</b> (Namen, Punkte, Finish, Spiellänge ändern).</li>
+        <li>${TRAINING ? 'Der Spielstand bleibt nur in diesem Browser gespeichert; es wird nichts übertragen.' : 'Das freie Spiel zählt nicht fürs Turnier. „Zurück zum Turnier“ oben rechts beendet es.'}</li></ul>
+        <button class="btn primary" data-k="close">Verstanden</button>`);
+      return;
+    }
+    openModal(() => `<h2>Hilfe für den Schiri</h2><ul class="help-list">${common}
+      <li>Überworfen (Rest unter 0, Rest 1 oder 0 ohne Double): Aufnahme zählt 0 – trotzdem OK drücken.</li>
+      <li>Leg und Spiel enden automatisch beim Finish. Am Schluss bestätigen beide Spieler das Ergebnis.</li>
+      <li>Probleme? Turnierleitung holen. Notfalls „Notfall: nur Ergebnis“ unten rechts.</li></ul>
+      <button class="btn primary" data-k="close">Verstanden</button>`);
+  }
+
+  function openManual() {
+    const m = D.match;
+    const a = esc(m.a.name), b = esc(m.b.name);
+    if (m.kind === 'shootout') {
+      openModal(() => `<h2>Nur Ergebnis eintragen</h2><p class="muted" style="margin:0">Summe der 5 × 3 Pfeile (bei Stechen: neue Gesamtsumme).</p>
+        <label for="msa">Punkte ${a}</label><input id="msa" type="number" inputmode="numeric" min="0" max="900">
+        <label for="msb">Punkte ${b}</label><input id="msb" type="number" inputmode="numeric" min="0" max="900">
+        <div class="row2"><button class="btn" data-k="close">Abbrechen</button><button class="btn primary" data-k="sendManual">Senden</button></div>`);
+      return;
+    }
+    // Eine Zeile pro Leg: Sieger 0, Verlierer seine Restpunkte (wie im Admin)
+    const n = m.target * 2 - 1;
+    let rows = `<div class="legrows"><span></span><span class="h">${a}</span><span></span><span class="h">${b}</span><span></span>`;
+    for (let i = 0; i < n; i++) rows += `<span>Leg ${i + 1}</span><input id="mr${i}a" type="number" inputmode="numeric" min="0" max="501"><span>:</span><input id="mr${i}b" type="number" inputmode="numeric" min="0" max="501"><button class="x" data-k="clearleg" data-i="${i}" aria-label="Leg ${i + 1} löschen">✕</button>`;
+    openModal(() => `<h2>Nur Ergebnis eintragen</h2><p class="muted" style="margin:0">Nur benutzen, wenn das Scoring nicht geht. Die bisher eingegebenen Pfeile zählen dann nicht.</p>
+      ${rows}</div><p class="legsum" id="msum"></p>
+      <p class="muted" style="margin:0;font-size:14px">Pro Leg: Sieger <b>0</b>, Verlierer seine Restpunkte. Nicht gespielte Legs leer lassen.</p>
+      <div class="row2"><button class="btn" data-k="close">Abbrechen</button><button class="btn primary" data-k="sendManual" id="msend" disabled>Senden</button></div>`);
+    const upd = () => { const r = readLegRows(m); $('msum').textContent = r.error || `Ergebnis ${r.legsA}:${r.legsB} für ${r.legsA > r.legsB ? m.a.name : m.b.name}`; $('msum').classList.toggle('err', !!r.error); $('msend').disabled = !!r.error; };
+    $('ov').oninput = upd; upd();
+  }
+
+  function readLegRows(m) {
+    const n = m.target * 2 - 1, t = m.target;
+    const legRests = []; let la = 0, lb = 0, gap = false;
+    for (let i = 0; i < n; i++) {
+      const xa = $('mr' + i + 'a').value.trim(), xb = $('mr' + i + 'b').value.trim();
+      if (xa === '' && xb === '') { gap = true; continue; }
+      if (gap) return { error: `Leg ${i + 1}: davor fehlt ein Leg.` };
+      if (la === t || lb === t) return { error: `Das Spiel war nach Leg ${i} schon entschieden – Leg ${i + 1} mit ✕ löschen.` };
+      if (xa === '' || xb === '') return { error: `Leg ${i + 1}: bitte beide Felder ausfüllen.` };
+      const x = Number(xa), y = Number(xb);
+      if (![x, y].every((v) => Number.isInteger(v) && v >= 0 && v <= 501)) return { error: `Leg ${i + 1}: Rest zwischen 0 und 501.` };
+      if ((x === 0) === (y === 0)) return { error: `Leg ${i + 1}: Genau einer hat 0 (der Sieger des Legs).` };
+      if (x === 0) la++; else lb++;
+      legRests.push([x, y]);
+    }
+    if (la !== t && lb !== t) return { error: `Noch nicht entschieden: Einer braucht ${t} Legs.` };
+    return { legsA: la, legsB: lb, restA: legRests.reduce((q, x) => q + x[0], 0), restB: legRests.reduce((q, x) => q + x[1], 0), legRests };
+  }
+
+  // ---------- Eingaben ----------
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
+    const k = b.dataset.k;
+    if (k === 'ask') { const r = ask.resolve; ask.resolve = null; closeModal(); if (r) r(b.dataset.v === '1'); return; }
+    if (k === 'close') { closeModal(); draw(); return; }
+    if (k === 'help') return openHelp();
+    if (k === 'manual') return openManual();
+    if (k === 'clearleg') { const i = b.dataset.i; $('mr' + i + 'a').value = ''; $('mr' + i + 'b').value = ''; $('ov').oninput(); return; }
+    if (k === 'sendManual') {
+      let body;
+      if (D.match.kind === 'shootout') {
+        if ($('msa').value === '' || $('msb').value === '') return T.toast('Bitte beide Punktzahlen eintragen.', true);
+        body = { op: 'manual', scoreA: Number($('msa').value), scoreB: Number($('msb').value) };
+      } else {
+        const r = readLegRows(D.match);
+        if (r.error) return T.toast(r.error, true);
+        body = { op: 'manual', ...r };
+      }
+      if (!M.live) { // Spiel ohne Scoring: alte Meldung
+        try { await T.api(`/api/board/${token}/result`, { matchId: M.id, device: DEVICE, ...body }); sentFor = M.id; thanksUntil = Date.now() + 4000; closeModal(); reload(); } catch (err) { T.toast(err.message, true); }
+        return;
+      }
+      const r = await act(body); if (r) { sentFor = M.id; thanksUntil = Date.now() + 4000; closeModal(); draw(); }
+      return;
+    }
+    if (k === 'claim') {
+      try { await T.api(`/api/board/${token}/claim`, { device: DEVICE }); T.toast('Dieses Gerät bedient jetzt das Board.'); } catch (err) { T.toast(err.message, true); }
+      reload(); return;
+    }
+    if (k === 'free') {
+      const old = F;
+      F = newFree(old ? old.names : null);
+      saveFree(); freeCtx(); pending = []; mode = 1; intro = null; closeModal(); return draw();
+    }
+    if (k === 'freeexit' && TRAINING) return;
+    if (k === 'freeexit') {
+      if (F && F.live.visits.length && !S.replay(F.live, M.info).done && !(await ask('Freies Spiel beenden? Der Spielstand geht verloren.', 'Ja, zurück zum Turnier'))) return draw();
+      F = null; saveFree(); M = null; pending = []; intro = null; closeModal(); main.oninput = null; reload(); return;
+    }
+    if (F && (k === 'fstart' || k === 'flegs')) { F[k === 'fstart' ? 'start' : 'target'] = Number(b.dataset.v); saveFree(); freeCtx(); return draw(); }
+    if (F && k === 'fout') { F.out = b.dataset.v; saveFree(); freeCtx(); return draw(); }
+    if (F && (k === 'freenew' || k === 'freeagain')) {
+      if (k === 'freenew' && F.live.visits.length && !S.replay(F.live, M.info).done && !(await ask('Laufendes Spiel abbrechen?', 'Ja, neues Spiel'))) return draw();
+      F.live = { ok: { a: true, b: true }, starter: null, visits: [], schiri: null, seq: 0 }; F.setup = k === 'freenew';
+      saveFree(); freeCtx(); pending = []; intro = null; closeModal();
+      if (k === 'freeagain') { F.live.starter = Math.random() < 0.5 ? 'a' : 'b'; saveFree(); runIntro(F.live.starter); }
+      return draw();
+    }
+    if (!M || !M.live) return;
+    if (k === 'setstarter') {
+      const who = b.dataset.who;
+      if (F) F.live.starter = who, saveFree();
+      else if (!(await act({ op: 'starter', who }))) return;
+      intro = { phase: 'done', hl: who, starter: who }; return draw();
+    }
+    if (F && k === 'draw') {
+      main.oninput = null; F.setup = false; F.live.starter = Math.random() < 0.5 ? 'a' : 'b'; saveFree(); freeCtx(); runIntro(F.live.starter); return;
+    }
+    if (k === 'ok') { const who = b.dataset.who; await act({ op: 'ok', who, value: !M.live.ok[who] }); return; }
+    if (k === 'draw') {
+      const r = await act({ op: 'draw' });
+      if (r) { const d = await T.api(`/api/board/${token}`); runIntro(d.live.starter); onData(d); }
+      return;
+    }
+    if (k === 'start') { intro = null; draw(); return; }
+    if (k === 'finish') {
+      if (queue.length || busy) { T.toast('Einen Moment – die letzten Eingaben werden noch übertragen.', true); return; }
+      const r = await act({ op: 'finish' }); if (r) { sentFor = M.id; thanksUntil = Date.now() + 4000; closeModal(); draw(); }
+      return;
+    }
+    if (k === 'endok') {
+      if (queue.length || busy) { T.toast('Einen Moment – die letzten Eingaben werden noch übertragen.', true); return; }
+      const who = b.dataset.who, value = !((M.live.endOk || {})[who]);
+      const r = await act({ op: 'endok', who, value });
+      if (r && r.finished) { sentFor = M.id; thanksUntil = Date.now() + 4000; closeModal(); draw(); return; }
+      if (r) { M.live.endOk = { ...(M.live.endOk || {}), [who]: value }; paintModal(); }
+      return;
+    }
+    if (k === 'undoDone') { closeModal(); undo(); return; }
+
+    const c = current();
+    if (k === 'mode') { const m2 = Number(b.dataset.m); mode = mode === m2 ? 1 : m2; return draw(); }
+    if (k === 'n' || k === 'miss') {
+      if (c.lock || c.r.done) return;
+      let d;
+      if (k === 'miss') d = [0, 0];
+      else {
+        const n = Number(b.dataset.n);
+        if (n === 25 && mode === 3) { T.toast('Triple-Bull gibt es nicht.', true); return; }
+        d = n === 25 ? [25, mode === 2 ? 2 : 1] : [n, mode];
+      }
+      pending.push(d); mode = 1; draw(); sendPending(); return;
+    }
+    if (k === 'caller') { try { if (callerOn()) localStorage.removeItem(CKEY); else { localStorage.setItem(CKEY, '1'); Ton.unlock(); setTimeout(() => Ton.say('Ansage an', { volume: 0.7 }), 200); } } catch { /* privat */ } return draw(); }
+    if (k === 'clr') { pending = []; mode = 1; draw(); sendPending(); return; }
+    if (k === 'undo') return undo();
+    if (k === 'okv') {
+      if (c.r.done) return;
+      let darts = pending.slice();
+      const ended = c.v && (c.v.bust || c.v.finish);
+      if (!darts.length) { if (!(await ask('Keine Pfeile eingetragen – alle 3 daneben?', 'Ja, 3 × Miss'))) return draw(); darts = [[0, 0], [0, 0], [0, 0]]; }
+      else if (darts.length < 3 && !ended) {
+        if (!(await ask(`Nur ${darts.length} Pfeil${darts.length > 1 ? 'e' : ''} eingetragen – die übrigen daneben?`, 'Ja, Rest Miss'))) return draw();
+        while (darts.length < 3) darts.push([0, 0]);
+      }
+      try { S.checkVisit(M.live, M.info, darts); } catch (err) { T.toast(err.message, true); return; }
+      callerSay(darts);
+      M.live.visits.push(darts); pending = []; mode = 1;
+      if (F) saveFree(); else enqueue({ op: 'visit', darts });
+      draw();
+    }
+  });
+
+  function undo() {
+    if (pending.length) { pending.pop(); mode = 1; draw(); sendPending(); return; }
+    if (!M.live.visits.length) { T.toast('Es gibt nichts rückgängig zu machen.'); return; }
+    if (F) { M.live.visits.pop(); saveFree(); return draw(); }
+    // noch nicht übertragene Aufnahme einfach zurücknehmen
+    const last = queue[queue.length - 1];
+    if (last && last.op === 'visit' && !(busy && queue.length === 1)) { queue.pop(); M.live.seq--; M.live.visits.pop(); return draw(); }
+    M.live.visits.pop();
+    enqueue({ op: 'undo' });
+    draw();
+  }
+}
+</script>
+</body>
+</html>

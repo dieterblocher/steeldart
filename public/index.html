@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steeldart-Turnier · Live</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/static/img/favicon_180.png">
+<link rel="stylesheet" href="/static/css/app.css">
+<style>
+.hero{padding:22px 0 18px}
+.hero .t{font-family:Redwing,sans-serif;font-weight:300;font-size:clamp(40px,9vw,88px);line-height:.9;color:#3a3c40}
+.hero .k{font-family:Kaushan,cursive;color:var(--blue);font-size:clamp(28px,6vw,52px);margin-left:6px}
+.boards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.bd{background:#202225;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.bd .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.bd .h b{font-family:Redwing,sans-serif;font-weight:500;font-size:22px}
+.vs{font-size:18px;font-weight:600;line-height:1.25}
+.vs .x{color:var(--dim);font-weight:400;margin:0 6px}
+.find{display:flex;gap:8px;margin:6px 0 14px}
+.find input{flex:1}
+.rounds{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.rounds .list{display:grid;gap:6px}
+.log li{padding:6px 0;border-bottom:1px solid var(--line)}
+.log{list-style:none;margin:0;padding:0}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="/static/img/logo.png" alt="SpVgg Leidringen">
+  <div style="flex:1"><h1 id="title">Steeldart-Turnier</h1><div class="sub" id="phase">Lädt …</div></div>
+  <button class="btn small" id="fxBtn" aria-pressed="true" title="Kurze Einblendungen bei jeder Aufnahme">Einblendungen: an</button>
+</div></header>
+<div class="plate"><div class="wrap hero"><span class="t">STEELDART</span><span class="k">live</span></div></div>
+<main class="wrap">
+  <div class="tabs" role="tablist" id="tabs">
+    <button data-v="live" aria-pressed="true">Live</button>
+    <button data-v="table">Tabelle</button>
+    <button data-v="plan">Spielplan</button>
+    <button data-v="cf">Champions</button>
+    <button data-v="rs">Rising Stars</button>
+  </div>
+  <section id="v-live">
+    <h2>Gerade an den Boards</h2>
+    <div class="boards" id="boards"></div>
+    <h2 style="margin-top:24px">Letzte Ergebnisse</h2>
+    <ul class="log" id="log"></ul>
+  </section>
+  <section id="v-table" class="hide">
+    <h2>Tabelle Vorrunde</h2>
+    <p class="muted">Sortiert nach Siegen, Legdifferenz und Scoredifferenz. Die blaue Linie trennt Champions Finale und Rising Stars Finale.</p>
+    <div class="card scroll" id="tblB"></div>
+  </section>
+  <section id="v-plan" class="hide">
+    <div class="find"><input id="q" type="search" placeholder="Name suchen – zeigt nur deine Spiele" aria-label="Name suchen"></div>
+    <div class="rounds" id="planB"></div>
+  </section>
+  <section id="v-cf" class="hide"><h2>Champions Finale</h2><div id="cfB"></div></section>
+  <section id="v-rs" class="hide"><h2>Rising Stars Finale</h2><p class="muted">Shootout: 5 × 3 Pfeile, die höhere Summe gewinnt.</p><div id="rsB"></div></section>
+  <p class="muted foot">Diese Turnier-Software ist frei (MIT-Lizenz) – für dein eigenes Turnier gibt es sie als Docker-Container:<br><a href="https://ghcr.io/dieterblocher/steeldart" target="_blank" rel="noopener"><code>ghcr.io/dieterblocher/steeldart</code></a></p>
+</main>
+<script src="/static/js/common.js"></script>
+<script src="/static/js/scoring.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  let data = null, view = 'live';
+  const phases = { setup: 'Anmeldung & Check-in', group: 'Vorrunde läuft', finals: 'Finalrunden laufen', done: 'Turnier beendet' };
+  try { const h = location.hash.slice(1); if (['live','table','plan','cf','rs'].includes(h)) view = h; } catch (e) {}
+
+  function setView(v) {
+    view = v;
+    document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v));
+    ['live', 'table', 'plan', 'cf', 'rs'].forEach((k) => $('v-' + k).classList.toggle('hide', k !== v));
+    history.replaceState(null, '', '#' + v);
+  }
+  $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
+  $('q').addEventListener('input', () => data && renderPlan());
+
+  function renderBoards() {
+    const out = [];
+    for (let b = 1; b <= data.settings.boards; b++) {
+      const g = data.group.find((m) => m.status === 'called' && m.board === b);
+      const f = data.finals.find((m) => m.board === b && !m.winner);
+      const m = g || f;
+      out.push(T.boardTile(b, m, m ? (g ? 'Vorrunde R' + g.round : f.short) : '', { freeText: 'Gleich geht’s weiter' }));
+    }
+    $('boards').innerHTML = out.join('');
+    $('log').innerHTML = data.log.length ? data.log.slice(0, 15).map((l) => `<li><span class="dim">${new Date(l.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span> · ${T.esc(l.text)}</li>`).join('') : '<li class="muted">Noch keine Ergebnisse.</li>';
+  }
+
+  function renderPlan() {
+    const q = $('q').value.trim().toLowerCase();
+    const hit = (m) => !q || [m.a, m.b].some((p) => p && p.name.toLowerCase().includes(q));
+    const rounds = {};
+    data.group.filter(hit).forEach((m) => (rounds[m.round] = rounds[m.round] || []).push(m));
+    let html = Object.keys(rounds).map((r) => `<div><h3>Runde ${r}</h3><div class="list">${rounds[r].map((m) => T.matchHTML(m)).join('')}</div></div>`).join('');
+    const fin = data.finals.filter((m) => q && hit(m) && (m.a || m.b));
+    if (fin.length) html += `<div><h3>Finalrunden</h3><div class="list">${fin.map((m) => T.matchHTML(m, { label: T.esc(m.treeLabel + ' · ' + m.short) })).join('')}</div></div>`;
+    $('planB').innerHTML = html || '<p class="muted">Noch kein Spielplan – die Auslosung erfolgt nach dem Check-in.</p>';
+  }
+
+  let lastData = null;
+  function render(d) {
+    lastData = d;
+    data = d;
+    $('title').textContent = d.settings.name;
+    document.title = d.settings.name + ' · Live';
+    $('phase').textContent = phases[d.phase] || '';
+    renderBoards();
+    $('tblB').innerHTML = d.standings.length ? T.standingsHTML(d.standings, d.champCut) : '<p class="muted">Die Tabelle erscheint nach der Auslosung.</p>';
+    renderPlan();
+    $('cfB').innerHTML = T.bracketHTML(d.finals, 'cf');
+    $('rsB').innerHTML = T.bracketHTML(d.finals, 'rs');
+  }
+  setView(view);
+  T.bindStandings($('tblB'), () => lastData);
+  // Einblendungen bei Aufnahmen (an/aus wird pro Gerät gemerkt)
+  let fxOn = true;
+  try { fxOn = localStorage.getItem('einblendungen') !== 'aus'; } catch { /* privat */ }
+  const fxLabel = () => { $('fxBtn').textContent = 'Einblendungen: ' + (fxOn ? 'an' : 'aus'); $('fxBtn').setAttribute('aria-pressed', fxOn); };
+  fxLabel();
+  $('fxBtn').addEventListener('click', () => { fxOn = !fxOn; try { localStorage.setItem('einblendungen', fxOn ? 'an' : 'aus'); } catch { /* privat */ } fxLabel(); });
+  T.throwFx({ enabled: () => fxOn });
+  // einzelne Pfeile live in den Board-Kacheln
+  window.addEventListener('pfeil', () => { if (lastData) renderBoards(); });
+  window.addEventListener('wurf', () => { if (lastData) renderBoards(); });
+  T.live('/api/state', render, () => { $('phase').textContent = 'Keine Verbindung – versuche erneut …'; });
+}
+</script>
+</body>
+</html>

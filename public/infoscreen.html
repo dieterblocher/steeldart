@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infoscreen</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/static/css/app.css">
+<style>
+html,body{height:100%;overflow:hidden;background:#000}
+/* Auslosung als Animation (über allem) */
+#draw{position:absolute;inset:0;z-index:90;background:var(--steel);background-image:var(--brushed);display:flex;flex-direction:column;padding:30px 48px 36px;gap:18px}
+#draw.hide{display:none}
+#draw .dh{display:flex;align-items:baseline;gap:24px}
+#draw .dh .t{font-family:Kaushan,cursive;color:#5d86f0;font-size:96px;line-height:1}
+#draw .dh .s{font-family:Redwing,sans-serif;font-size:40px;color:var(--mute)}
+#draw .dbig{height:210px;display:flex;align-items:center;justify-content:center;gap:48px;background:#1d1f22;border:3px solid var(--blue2);border-radius:18px;box-shadow:0 0 40px rgba(30,79,198,.45)}
+#draw .dbig .nr{font-family:Redwing,sans-serif;font-size:150px;line-height:1;color:#ffd23f;min-width:180px;text-align:right}
+#draw .dbig .nm{font-family:Redwing,sans-serif;font-size:110px;line-height:1.2;padding:.04em 0 .14em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1300px}
+#draw .dbig.pop{animation:dpop .45s cubic-bezier(.2,1.6,.4,1)}
+/* 180: Rahmen der Kachel leuchtet bunt, „180“ fliegt aus dem Bull */
+@property --fxa{syntax:'<angle>';inherits:false;initial-value:0deg}
+.fx180{position:absolute;z-index:40;pointer-events:none;animation:fxglow 1.2s linear infinite,fxin .3s ease-out}
+.fx180 i{position:absolute;inset:0;border-radius:10px;padding:8px;background:conic-gradient(from var(--fxa),#ff1744,#ff9100,#ffea00,#00e676,#00b0ff,#2962ff,#d500f9,#ff1744);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:fxspin 1.1s linear infinite}
+.fx180.out{opacity:0;transition:opacity .8s}
+@keyframes fxspin{to{--fxa:360deg}}
+@keyframes fxin{from{opacity:0}}
+@keyframes fxglow{0%,100%{filter:drop-shadow(0 0 14px #ff1744) drop-shadow(0 0 30px #ff1744)}20%{filter:drop-shadow(0 0 14px #ffea00) drop-shadow(0 0 30px #ff9100)}40%{filter:drop-shadow(0 0 14px #00e676) drop-shadow(0 0 30px #00e676)}60%{filter:drop-shadow(0 0 14px #00b0ff) drop-shadow(0 0 30px #2962ff)}80%{filter:drop-shadow(0 0 14px #d500f9) drop-shadow(0 0 30px #d500f9)}}
+.fx180n{position:absolute;left:0;top:0;z-index:41;pointer-events:none;font-family:Redwing,sans-serif;font-weight:500;font-size:400px;line-height:1;color:#fff;white-space:nowrap;will-change:transform,opacity;
+  -webkit-text-stroke:6px #d8261d;paint-order:stroke fill;animation:fxglow 1s linear infinite}
+@keyframes dpop{from{transform:scale(.85);opacity:.3}to{transform:none;opacity:1}}
+#draw .dgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px}
+#draw .dc{background:#1d1f22;border:2px solid var(--line);border-radius:8px;padding:6px 12px;font-size:25px;line-height:1.3;display:flex;gap:12px;align-items:center;min-height:0;overflow:hidden;transition:background .15s,border-color .15s}
+#draw .dc b{font-family:Redwing,sans-serif;font-weight:500;font-size:34px;color:var(--dim);min-width:1.6em;text-align:right;flex:none}
+#draw .dc span{min-width:0}
+#draw .dc span i{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;padding-bottom:.12em;margin-bottom:-.12em}
+#draw .dc.on b{color:#ffd23f}
+#draw .dc.new{border-color:#ffd23f;background:#3a3112}
+#draw .dc.hot{border-color:#ffd23f;background:#5a4a12;color:#fff}
+/* 1 bzw. 2 ausgewählte Boards: groß über den ganzen Beamer */
+.lboards.n1{grid-template-columns:1fr}
+.lboards.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lboards.n1 .tile,.lboards.n2 .tile{height:818px;padding:28px 40px;border-radius:16px}
+.lboards.n1 .tile .th b{font-size:84px}.lboards.n1 .tile .th .pill{font-size:36px;padding:6px 22px}
+.lboards.n1 .tile .tb{grid-template-columns:minmax(0,1fr) 660px;gap:48px}
+.lboards.n1 .tile .tr{font-size:48px;margin:10px 0;gap:0 28px}
+.lboards.n1 .tile .tr .rs{font-size:116px}
+.lboards.n1 .tile .tr .av{font-size:38px;margin-top:4px}
+.lboards.n1 .tile .tm,.lboards.n1 .tile .tl{font-size:38px;margin-top:8px}
+.lboards.n1 .tile .ts{font-size:32px}
+.lboards.n2 .tile .th b{font-size:60px}.lboards.n2 .tile .th .pill{font-size:28px;padding:5px 18px}
+.lboards.n2 .tile .tb{grid-template-columns:minmax(0,1fr) 400px;gap:20px}
+.lboards.n2 .tile .tr{font-size:30px;margin:8px 0;gap:0 18px}
+.lboards.n2 .tile .tr .rs{font-size:80px}
+.lboards.n2 .tile .tr .av{font-size:26px}
+.lboards.n2 .tile .tm,.lboards.n2 .tile .tl{font-size:30px;margin-top:6px}
+.lboards.n2 .tile .ts{font-size:24px}
+#stage.noticker .lboards.n1 .tile,#stage.noticker .lboards.n2 .tile{height:918px}
+#stage.noticker .lboards.n1 .tile .tb{grid-template-columns:minmax(0,1fr) 740px}
+/* ohne Lauftext: Ansichten und Board-Kacheln nutzen die frei werdenden 100 px */
+#stage.noticker .ticker{display:none}
+#stage.noticker .slide{height:962px}
+#stage.noticker .lboards .tile{height:446px}
+#stage.noticker .lboards.n6 .tile .tb{grid-template-columns:minmax(0,1fr) 262px}
+#stage.noticker .fxbox{bottom:24px}
+/* Board-Kacheln mit Dartscheibe */
+.lboards{display:grid;gap:22px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.lboards.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lboards.n8{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lboards .tile{border-width:2px;border-radius:12px;padding:14px 20px;height:396px;display:flex;flex-direction:column}
+.lboards.n8 .tile{padding:12px 14px}
+.lboards .tile.busy{border-color:var(--blue2);box-shadow:0 0 0 3px var(--blue)}
+.lboards .tile .th b{font-size:44px}
+.lboards .tile .th .pill{font-size:24px;padding:4px 14px}
+.lboards .tile .tb{flex:1;grid-template-columns:minmax(0,1fr) 250px;gap:12px}
+.lboards.n4 .tile .tb{grid-template-columns:minmax(0,1fr) 320px}
+.lboards.n8 .tile .tb{grid-template-columns:minmax(0,1fr) 190px}
+.lboards .tile .tr{font-size:23px;line-height:1.15;gap:0 14px;margin:6px 0}
+.lboards .tile .tr .rs{font-size:46px;line-height:1.1}
+/* Beamer: Average in eigener Zeile unter den Punkten, vorn beginnend */
+.lboards .tile .tr .av{grid-column:1 / -1;grid-row:2;font-size:19px;margin-top:-2px}
+.lboards .tile .tm{font-size:24px;margin-top:6px}
+.lboards .tile .tl{font-size:23px;margin-top:4px;white-space:normal;line-height:1.2}
+.lboards .tile .ts{font-size:20px}
+.lboards .tile .tco{font-size:24px;margin-top:4px}
+.lboards.n1 .tile .tco{font-size:40px;margin-top:6px}
+.lboards.n2 .tile .tco{font-size:30px}
+.lboards.n8 .tile .tco{font-size:17px}
+.lboards .tile .tfree{font-size:34px}
+.lboards.n8 .tile .tr{font-size:17px}.lboards.n8 .tile .tr .rs{font-size:30px}.lboards.n8 .tile .tm,.lboards.n8 .tile .tl{font-size:17px}.lboards.n8 .tile .th b{font-size:30px}
+#stage .fxbox{position:absolute;right:30px;bottom:120px;width:640px;gap:12px}
+#stage .fxc{border-width:3px;border-left-width:14px;padding:12px 18px;gap:0 18px;border-radius:10px}
+#stage .fxc .b{font-size:40px}#stage .fxc .nm{font-size:36px}#stage .fxc .d{font-size:24px}
+#stage .fxc .sc{font-size:60px}#stage .fxc .x{font-size:22px}#stage .fxc.fin .sc{font-size:46px}
+#stage .fxbig{position:absolute;top:500px;font-size:150px;padding:40px 90px;border-width:6px;border-radius:24px}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--steel);background-image:var(--brushed);overflow:hidden}
+.bar{position:absolute;left:0;top:0;width:1920px;height:110px;display:flex;align-items:center;gap:24px;padding:0 48px;background:var(--steel3);border-bottom:8px solid var(--blue)}
+.bar img{width:66px;height:82px;object-fit:contain}
+.bar .t{font-family:Redwing,sans-serif;font-size:52px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .c{font-family:Redwing,sans-serif;font-size:52px;color:var(--mute)}
+/* Lautsprecher: Ton an diesem Gerät an/aus (Klick schaltet den Ton im Browser frei) */
+#tonBtn{background:none;border:0;padding:6px;cursor:pointer;color:#5c5f63;display:flex;align-items:center;gap:10px;font:500 24px Varta,sans-serif}
+#tonBtn svg{width:46px;height:46px}
+#tonBtn.on{color:#9fa09c}
+#tonBtn.off-global{color:#8a6d1f}
+#tonBtn.blocked{color:#f0b429;animation:tonblink 1.2s ease-in-out infinite}
+@keyframes tonblink{50%{opacity:.35}}
+.fxconf{position:absolute;z-index:39;pointer-events:none}
+.slide{position:absolute;left:0;top:118px;width:1920px;height:862px;padding:22px 40px;opacity:0;transition:opacity .6s}
+.slide.on{opacity:1}
+.st{font-family:Redwing,sans-serif;font-size:54px;margin:0 0 18px;display:flex;align-items:baseline;gap:20px}
+.st small{font-size:30px;color:var(--mute)}
+.ticker{position:absolute;left:0;bottom:0;width:1920px;height:100px;background:var(--plate);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 2px,rgba(0,0,0,.035) 2px 6px);color:#22252a;overflow:hidden;display:flex;align-items:center;border-top:6px solid var(--blue)}
+.ticker .lab{position:relative;z-index:2;height:100%;display:flex;align-items:center;padding:0 30px;background:var(--blue);color:#fff;font-family:Redwing,sans-serif;font-size:40px}
+.ticker .run{white-space:nowrap;font-family:Redwing,sans-serif;font-size:46px;padding-left:100%;animation:run linear infinite}
+@keyframes run{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.boards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.boards.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bt{background:#1d1f22;border:2px solid var(--line);border-radius:10px;padding:22px 26px;min-height:300px;display:flex;flex-direction:column;gap:10px}
+.bt.live{border-color:var(--blue2);box-shadow:0 0 0 3px var(--blue)}
+.bt .h{display:flex;justify-content:space-between;align-items:center}
+.bt .h b{font-family:Redwing,sans-serif;font-weight:500;font-size:54px}
+.bt .h span{font-size:26px;padding:4px 14px;border-radius:99px;background:var(--blue);font-weight:700}
+.bt .n{font-size:44px;font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt .vs{font-size:28px;color:var(--dim)}
+.bt .free{font-size:34px;color:var(--dim);margin-top:30px}
+.tcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}
+.tcols table{font-size:27px}
+.tcols td,.tcols th{padding:3px 12px;line-height:1.25}
+.tcols th{font-size:24px}
+/* zweiseitiger Baum */
+.bk{display:flex;gap:14px;height:716px}
+.bk .c{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
+.bk .c.mid{flex:1.25;justify-content:center;gap:40px}
+.bk .c h4{font-family:Redwing,sans-serif;font-weight:500;color:var(--mute);font-size:22px;margin:0;text-align:center}
+.bm{background:#1d1f22;border:1px solid var(--line);border-radius:6px;padding:3px 9px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;font-size:22px;line-height:1.22}
+.bm.live{border-color:var(--blue2);box-shadow:0 0 0 2px var(--blue)}
+.bm .p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bm .s{font-family:Redwing,sans-serif;text-align:right}
+.bm .w{font-weight:700;color:#fff}.bm .l{color:#7c7f83}
+.bm .sd{font-family:Redwing,sans-serif;color:#7c7f83;margin-right:6px}
+.c.mid .bm{font-size:30px;padding:10px 14px;border-width:2px}
+.champ{text-align:center;font-family:Kaushan,cursive;color:#9db8ff;font-size:40px}
+.welcome{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:60px;align-items:center;height:100%}
+.welcome .big{font-family:Redwing,sans-serif;font-weight:300;font-size:200px;line-height:.86;color:#e9e9e6}
+.welcome .k{font-family:Kaushan,cursive;color:#5d86f0;font-size:110px}
+.qrbox{background:#fff;padding:26px;border-radius:12px;text-align:center;color:#222;font-size:30px;font-weight:700}
+.qrbox canvas,.qrbox img{width:420px;height:420px;image-rendering:pixelated}
+.qrslide{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:80px;align-items:center;height:100%;padding:0 40px}
+.qrslide .t{font-family:Redwing,sans-serif;font-weight:500;font-size:110px;line-height:1.05;color:#e9e9e6}
+.qrslide p{font-size:44px;margin-top:36px;color:#cfd0cc}
+.qrslide .qrbox canvas,.qrslide .qrbox img{width:680px;height:680px}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;align-items:end;margin-top:30px}
+.pod div{background:#1d1f22;border:2px solid var(--line);border-radius:10px;text-align:center;padding:26px}
+.pod .r{font-family:Redwing,sans-serif;font-size:90px;color:var(--mute)}
+.pod .nm{font-size:48px;font-weight:700}
+.pod .first{border-color:var(--blue2);padding:50px 26px;box-shadow:0 0 0 3px var(--blue)}
+</style>
+</head>
+<body>
+<div id="stage" class="noticker">
+  <div class="bar"><img src="/static/img/logo.png" alt=""><div class="t" id="title"></div><button id="tonBtn" title="Ton an diesem Infoscreen"></button><div class="c" id="clock"></div></div>
+  <div id="slides"></div>
+</div>
+<script src="/static/js/qrcode.js"></script>
+<script src="/static/js/common.js"></script>
+<script src="/static/js/scoring.js"></script>
+<script src="/static/js/ton.js"></script>
+<script>
+{
+  const esc = T.esc;
+  const stage = document.getElementById('stage');
+  const fit = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`; };
+  addEventListener('resize', fit); fit();
+  setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); }, 1000);
+  document.addEventListener('dblclick', () => { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); });
+
+  let D = null, idx = 0, slides = [], timer = null;
+
+  function bm(m, seeds) {
+    if (!m) return '';
+    const done = !!m.winner;
+    const [sa, sb] = T.score(m);
+    const cl = (p) => (!done ? '' : m.winner === (p && p.id) ? 'w' : 'l');
+    const nm = (p) => (p ? esc(p.name) : (m.waiting ? '<span class="l">…</span>' : '<span class="l">Freilos</span>'));
+    const sd = (s) => (seeds && s ? `<span class="sd">${s}</span>` : '');
+    return `<div class="bm ${m.board && !done ? 'live' : ''}"><div class="p ${cl(m.a)}">${sd(m.seedA)}${nm(m.a)}</div><div class="s ${cl(m.a)}">${m.board && !done ? `<span style="color:#9db8ff">B${m.board}</span>` : esc(sa)}</div>
+      <div class="p ${cl(m.b)}">${sd(m.seedB)}${nm(m.b)}</div><div class="s ${cl(m.b)}">${m.board && !done ? '' : esc(sb)}</div></div>`;
+  }
+
+  function bracket2(tree) {
+    const { rounds, keys, p3 } = T.bracketCols(D.finals, tree);
+    const main = keys.filter((k) => k >= 0);
+    if (!main.length) return '';
+    const last = main[main.length - 1];
+    const left = [], right = [];
+    main.slice(0, -1).forEach((k) => {
+      const list = rounds[k].sort((a, b) => a.idx - b.idx), h = list.length / 2;
+      left.push(`<div class="c"><h4>${esc(list[0].roundName)}</h4>${list.slice(0, h).map((m) => bm(m, k === 0)).join('')}</div>`);
+      right.unshift(`<div class="c"><h4>${esc(list[0].roundName)}</h4>${list.slice(h).map((m) => bm(m, k === 0)).join('')}</div>`);
+    });
+    const fin = rounds[last][0];
+    const champ = fin.winner ? `<div class="champ">${esc(fin.winner === fin.a.id ? fin.a.name : fin.b.name)}</div>` : '';
+    const mid = `<div class="c mid"><div><h4>Finale · Best of 5</h4>${bm(fin)}</div>${champ}${p3 ? `<div><h4>Spiel um Platz 3</h4>${bm(p3)}</div>` : ''}</div>`;
+    const vq = (rounds[-1] || []).sort((a, b) => a.idx - b.idx);
+    const vqCol = vq.length ? `<div class="c" style="flex:.9"><h4>Vorqualifikation</h4>${vq.map((m) => bm(m)).join('')}</div>` : '';
+    return `<div class="bk">${vqCol}${left.join('')}${mid}${right.join('')}</div>`;
+  }
+
+  function boardsSlide() {
+    // Turnierleitung kann einzelne Boards auswählen (z. B. nur Board 1 fürs Finale); leer = alle
+    const all = Array.from({ length: D.settings.boards }, (_, i) => i + 1);
+    const sel = (D.settings.beamerBoards || []).filter((b) => b <= D.settings.boards);
+    const list = sel.length ? sel : all, n = list.length, out = [];
+    for (const b of list) {
+      const g = D.group.find((m) => m.status === 'called' && m.board === b);
+      const f = D.finals.find((m) => m.board === b && !m.winner);
+      const m = g || f;
+      out.push(T.boardTile(b, m, m ? (g ? 'Runde ' + g.round : f.short) : ''));
+    }
+    const cols = n === 1 ? 'n1' : n === 2 ? 'n2' : n <= 4 ? 'n4' : n <= 6 ? 'n6' : 'n8';
+    return `<div class="lboards ${cols}">${out.join('')}</div>`;
+  }
+
+  function qrSlide() {
+    const url = location.origin + '/';
+    return `<div class="qrslide"><div><div class="t">Live aufs Handy</div><p>Code scannen und Boards, Tabelle, Spielplan und Turnierbäume live mitverfolgen.</p><p style="color:#9fa09c;font-size:36px">${esc(url.replace(/^https?:\/\//, ''))}</p></div>
+      <div class="qrbox"><div id="qr"></div></div></div>`;
+  }
+
+  function welcomeSlide() {
+    const url = location.origin + '/';
+    const n = D.players.length;
+    return `<div class="welcome"><div><div class="big">STEELDART</div><div class="k">Turnier</div><p style="font-size:40px;margin-top:40px">${n ? `${n} Spieler angemeldet · ` : ''}Check-in bei der Turnierleitung</p></div>
+      <div class="qrbox"><div id="qr"></div><div style="margin-top:12px">Live-Ergebnisse aufs Handy</div><div style="font-size:24px;color:#555">${esc(url.replace(/^https?:\/\//, ''))}</div></div></div>`;
+  }
+
+  function podiumSlide() {
+    const fin = D.finals.find((m) => m.tree === 'cf' && m.target === 3), p3 = D.finals.find((m) => m.tree === 'cf' && m.third);
+    const rf = D.finals.filter((m) => m.tree === 'rs' && !m.third).sort((a, b) => b.roundIdx - a.roundIdx)[0];
+    const W = (m) => (m && m.winner ? (m.winner === m.a.id ? m.a.name : m.b.name) : '—');
+    const Lo = (m) => (m && m.winner ? (m.winner === m.a.id ? m.b.name : m.a.name) : '—');
+    return `<div class="st">Herzlichen Glückwunsch!</div><div class="pod"><div><div class="r">2</div><div class="nm">${esc(Lo(fin))}</div></div><div class="first"><div class="r">1</div><div class="nm">${esc(W(fin))}</div><div class="champ" style="margin-top:10px">Champion</div></div><div><div class="r">3</div><div class="nm">${esc(W(p3))}</div></div></div>
+      <p style="font-size:40px;text-align:center;margin-top:50px">Rising Star: <b>${esc(W(rf))}</b></p>`;
+  }
+
+  function buildSlides() {
+    const hasTree = (t) => D.finals.some((m) => m.tree === t);
+    const cfSlide = () => `<div class="st">Champions Finale</div>${bracket2('cf')}`;
+    const rsSlide = () => `<div class="st">Rising Stars Finale <small>Shootout · 5 × 3 Pfeile</small></div>${bracket2('rs')}`;
+    // vor der Auslosung Begrüßung, nach dem Turnier Siegertreppchen und Bäume im Wechsel
+    if (D.phase === 'setup') return [welcomeSlide()];
+    if (D.phase === 'done') return [podiumSlide(), cfSlide(), ...(hasTree('rs') ? [rsSlide()] : [])];
+    // im Turnier: die Ansicht, die die Turnierleitung im Reiter Infoscreen wählt – Standard sind die Boards
+    const mode = D.settings.beamerMode || 'boards';
+    if (mode === 'cf' && hasTree('cf')) return [cfSlide()];
+    if (mode === 'rs' && hasTree('rs')) return [rsSlide()];
+    if (mode === 'qr') return [qrSlide()];
+    return [boardsSlide()];
+  }
+
+  // Neu zeichnen so sparsam wie möglich (schwache Rechner am Beamer, z. B. Thin Clients):
+  // unverändert → nichts tun; Boards-Ansicht → nur die Kacheln austauschen, die sich geändert haben
+  let shownHtml = '';
+  const tileHtml = new WeakMap();
+  function show() {
+    const host = document.getElementById('slides');
+    if (!slides.length) return;
+    idx = idx % slides.length;
+    const html = slides[idx];
+    if (html === shownHtml && host.firstElementChild) return;
+    const old = host.querySelector('.slide > .lboards');
+    if (old) {
+      const tpl = document.createElement('template');
+      tpl.innerHTML = html;
+      const neu = tpl.content.firstElementChild;
+      const nt = neu ? Array.from(neu.children) : [], ot = Array.from(old.children);
+      if (neu && neu.className === old.className && nt.length === ot.length && nt.every((t, i) => t.dataset.b === ot[i].dataset.b)) {
+        nt.forEach((t, i) => { const h = t.outerHTML; if (tileHtml.get(ot[i]) !== h) { ot[i].replaceWith(t); tileHtml.set(t, h); } });
+        shownHtml = html;
+        return;
+      }
+    }
+    host.innerHTML = `<div class="slide on">${html}</div>`;
+    shownHtml = html;
+    host.querySelectorAll('.slide > .lboards > .tile').forEach((t) => tileHtml.set(t, t.outerHTML));
+    const q = document.getElementById('qr');
+    if (q && window.qrcode) { const qr = qrcode(0, 'M'); qr.addData(location.origin + '/'); qr.make(); q.innerHTML = qr.createImgTag(10, 0); }
+  }
+  function next() { idx++; show(); }
+
+  function render(d) {
+    D = d;
+    document.getElementById('title').textContent = d.settings.name;
+    const prevLen = slides.length;
+    slides = buildSlides();
+    if (slides.length !== prevLen) idx = 0;
+    show();
+    clearInterval(timer);
+    timer = setInterval(next, (d.settings.beamerSeconds || 15) * 1000);
+  }
+  // einzelne Pfeile live in den Board-Kacheln (nur die Boards-Ansicht neu zeichnen)
+  const redrawBoards = () => { if (!D) return; slides = buildSlides(); if (document.querySelector('#slides .lboards')) show(); };
+  window.addEventListener('pfeil', redrawBoards);
+  window.addEventListener('wurf', redrawBoards);
+  // ---------- 180: Kachelrahmen leuchtet bunt, „180“ kommt klein aus dem Bull, wird größer und fliegt aus dem Bild ----------
+  // Eigene Ebene über den Kacheln, damit das Neuzeichnen der Kacheln die Animation nicht unterbricht
+  function fx180(board) {
+    const tile = document.querySelector(`#slides .tile[data-b="${board}"]`);
+    if (!tile) return; // Board gerade nicht auf dem Beamer
+    const sr = stage.getBoundingClientRect(), s = sr.width / 1920;
+    const pos = (r) => ({ x: (r.left - sr.left) / s, y: (r.top - sr.top) / s, w: r.width / s, h: r.height / s });
+    const t = pos(tile.getBoundingClientRect()), pad = 6;
+    const ring = document.createElement('div'); ring.className = 'fx180';
+    Object.assign(ring.style, { left: t.x - pad + 'px', top: t.y - pad + 'px', width: t.w + 2 * pad + 'px', height: t.h + 2 * pad + 'px' });
+    ring.innerHTML = '<i></i>'; stage.appendChild(ring);
+    setTimeout(() => { ring.classList.add('out'); setTimeout(() => ring.remove(), 900); }, 4500);
+    const svg = tile.querySelector('.dboard'), d = svg ? pos(svg.getBoundingClientRect()) : t;
+    const bx = d.x + d.w / 2, by = d.y + d.h / 2;
+    const n = document.createElement('div'); n.className = 'fx180n'; n.textContent = '180'; stage.appendChild(n);
+    // Zufälliger Weg: geschwungen über einen zufälligen Zwischenpunkt, kurz in Bildmitte-Nähe, dann in zufällige Richtung aus dem Bild
+    const R = (a, b) => a + Math.random() * (b - a);
+    const bez = (p0, p1, p2, t) => (1 - t) * (1 - t) * p0 + 2 * (1 - t) * t * p1 + t * t * p2;
+    const hx = R(620, 1300), hy = R(380, 700);                 // wo die Zahl kurz „steht“
+    const cx = R(150, 1770), cy = R(150, 930);                 // Schwung auf dem Weg dorthin
+    const ang = R(0, Math.PI * 2), ex = 960 + Math.cos(ang) * 2600, ey = 540 + Math.sin(ang) * 1700; // Ausgang
+    const ecx = hx + R(-700, 700), ecy = hy + R(-500, 500);
+    const rot0 = R(-40, 40), rot1 = R(-12, 12), rot2 = R(-60, 60);
+    const at = (x, y, sc, r, o = 1) => ({ transform: `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${r}deg) scale(${sc})`, opacity: o });
+    const kf = [{ ...at(bx, by, 0.02, rot0, 0), offset: 0 }, { ...at(bx, by, 0.08, rot0), offset: 0.05 }];
+    for (let k = 1; k <= 10; k++) { // Hinflug, wird dabei größer
+      const t = k / 10, e = 1 - (1 - t) * (1 - t);
+      kf.push({ ...at(bez(bx, cx, hx, e), bez(by, cy, hy, e), 0.08 + 1.02 * t, rot0 + (rot1 - rot0) * t + R(-6, 6)), offset: 0.05 + 0.5 * t });
+    }
+    kf.push({ ...at(hx + R(-30, 30), hy + R(-20, 20), 1.25, rot1 + R(-5, 5)), offset: 0.72 });
+    for (let k = 1; k <= 6; k++) { // Abflug: immer schneller und größer
+      const t = k / 6, e = t * t;
+      kf.push({ ...at(bez(hx, ecx, ex, e), bez(hy, ecy, ey, e), 1.25 + 4 * e, rot1 + (rot2 - rot1) * e, k === 6 ? 0 : 1), offset: 0.72 + 0.28 * t });
+    }
+    const a = n.animate(kf, { duration: 4200, fill: 'forwards' });
+    a.onfinish = () => n.remove();
+  }
+  window.addEventListener('wurf', (e) => {
+    const v = e.detail;
+    if (v && v.kind !== 'shootout' && !v.bust && v.score === 180) requestAnimationFrame(() => fx180(v.board));
+  });
+  // ---------- Auslosung als Animation (startet, sobald ausgelost wurde; spätere Beamer steigen passend ein) ----------
+  const SHUFFLE = 7000, HOLD = 6000; // nach der letzten Nummer bleibt das fertige Raster kurz stehen
+  let drawState = null, drawTimer = null;
+  const drawEl = document.createElement('div'); drawEl.id = 'draw'; drawEl.className = 'hide'; stage.appendChild(drawEl);
+  // Name zweizeilig: Vorname oben, Rest darunter
+  const nm2 = (n) => { const x = String(n).trim(), i = x.indexOf(' '); return i < 0 ? `<i>${esc(x)}</i>` : `<i>${esc(x.slice(0, i))}</i><i>${esc(x.slice(i + 1))}</i>`; };
+  function checkDraw(d) {
+    if (!d.drawAt) { stopDraw(); return; }
+    const key = String(d.drawAt);
+    if (drawState && drawState.key === key) return;
+    const list = d.players.filter((p) => p.startNr).sort((a, b) => a.startNr - b.startNr).map((p) => ({ nr: p.startNr, name: p.name }));
+    if (!list.length) return;
+    const per = drawSpeech(d) ? 1500 : Math.min(900, Math.max(450, 38000 / list.length));
+    const total = SHUFFLE + list.length * per + HOLD;
+    const elapsed = (d.serverNow || Date.now()) - d.drawAt;
+    if (elapsed > total) { drawState = { key, done: true }; return; }
+    const shuffled = list.map((x) => x.name).sort(() => Math.random() - 0.5);
+    drawState = { key, start: performance.now() - Math.max(0, elapsed), list, per, total, shuffled, shown: -1, phase: '' };
+    drawEl.className = '';
+    clearInterval(drawTimer); drawTimer = setInterval(drawTick, 120); drawTick();
+  }
+  function stopDraw() { clearInterval(drawTimer); drawTimer = null; drawEl.className = 'hide'; if (drawState) drawState.done = true; }
+  function drawTick() {
+    const s = drawState; if (!s || s.done) return stopDraw();
+    const t = performance.now() - s.start, n = s.list.length;
+    if (t >= s.total) return stopDraw();
+    const head = (sub) => `<div class="dh"><span class="t">Auslosung</span><span class="s">${sub}</span></div>`;
+    if (t < SHUFFLE) {
+      // Mischen: alle Namen, ein Lichtpunkt springt zufällig
+      if (s.phase !== 'mix') { if (t < 1500 && drawSpeech(D) && tonOk()) Ton.say('Die Auslosung beginnt.', { sound: 'aufruf', tag: 'draw' }); s.phase = 'mix'; drawEl.innerHTML = head(`${n} Spieler · die Startnummern werden gelost`) + `<div class="dbig"><span class="nm">Es wird gemischt</span></div><div class="dgrid">${s.shuffled.map((nm) => `<div class="dc"><span>${nm2(nm)}</span></div>`).join('')}</div>`; }
+      const cells = drawEl.querySelectorAll('.dc'); cells.forEach((c) => c.classList.remove('hot'));
+      for (let i = 0; i < 3; i++) cells[Math.floor(Math.random() * cells.length)].classList.add('hot');
+      return;
+    }
+    // Ziehen: Startnummer für Startnummer, danach bleibt das fertige Raster bis zum Ende stehen
+    {
+      const k = Math.min(n, Math.floor((t - SHUFFLE) / s.per) + 1);
+      if (s.phase !== 'pull') { s.phase = 'pull'; s.shown = -1; drawEl.innerHTML = head('Startnummern') + `<div class="dbig"><span class="nr"></span><span class="nm"></span></div><div class="dgrid">${s.list.map((x) => `<div class="dc"><b>${x.nr}</b><span></span></div>`).join('')}</div>`; }
+      if (k !== s.shown) {
+        s.shown = k; const cur = s.list[k - 1], big = drawEl.querySelector('.dbig'), cells = drawEl.querySelectorAll('.dc');
+        big.querySelector('.nr').textContent = cur.nr; big.querySelector('.nm').textContent = cur.name;
+        big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
+        if (drawSpeech(D) && tonOk() && t - SHUFFLE - (k - 1) * s.per < 1000) Ton.say(`${cur.nr}. ${cur.name}`, { rate: 1.15, tag: 'draw' });
+        cells.forEach((c, i) => { c.classList.toggle('on', i < k); c.classList.toggle('new', i === k - 1); if (i < k && !c.dataset.f) { c.querySelector('span').innerHTML = nm2(s.list[i].name); c.dataset.f = 1; } });
+      }
+    }
+  }
+
+  // ---------- Ton ----------
+  // An diesem Gerät: Lautsprecher-Knopf oben rechts (gespeichert), /infoscreen?ton=1 schaltet ihn ein.
+  // Zentral: Einstellung „ton“ aus dem Reiter Infoscreen (an + einzelne Anlässe, siehe logic.js).
+  if (/[?&]ton=1/.test(location.search)) localStorage.setItem('beamerTon', '1');
+  if (/[?&]ton=0/.test(location.search)) localStorage.removeItem('beamerTon');
+  const tonLocal = () => localStorage.getItem('beamerTon') === '1';
+  const tonSet = () => (D && D.settings.ton) || {};
+  const tonOk = (kind) => tonLocal() && Ton.ready() && tonSet().an !== false && (!kind || tonSet()[kind] !== false);
+  const drawSpeech = (d) => !!(d && d.settings.ton && d.settings.ton.an !== false && d.settings.ton.auslosung !== false);
+  const tonBtn = document.getElementById('tonBtn');
+  const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/>';
+  // Diesen Infoscreen beim Server melden (Admin zeigt, ob er Ton abspielen kann): alle 10 s und bei Änderung
+  const screenId = sessionStorage.getItem('screenId') || Math.random().toString(36).slice(2, 12);
+  sessionStorage.setItem('screenId', screenId);
+  let lastReport = '';
+  const tonLocalState = () => (!tonLocal() ? 'aus' : !Ton.ready() ? 'klick' : 'bereit');
+  function report(force) {
+    const ton = tonLocalState();
+    if (!force && ton === lastReport) return;
+    lastReport = ton;
+    fetch('/api/screen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: screenId, ton }), keepalive: true }).catch(() => { lastReport = ''; });
+  }
+  setInterval(() => report(true), 10000);
+  window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/screen', new Blob([JSON.stringify({ id: screenId, gone: true })], { type: 'application/json' })); } catch { /* egal */ } });
+  function tonUi() {
+    setTimeout(() => report(false), 0);
+    const st = !tonLocal() ? 'off' : !Ton.ready() ? 'blocked' : tonSet().an === false ? 'off-global' : 'on';
+    tonBtn.className = st === 'off' ? '' : st;
+    tonBtn.innerHTML = st === 'off' ? SPK + '<path d="m23 9-6 6M17 9l6 6"/></svg>'
+      : SPK + '<path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>' + (st === 'blocked' ? 'Klicken für Ton' : '');
+    tonBtn.title = { off: 'Ton an diesem Infoscreen ist aus – klicken zum Einschalten', blocked: 'Der Browser braucht einen Klick, um Ton abzuspielen', 'off-global': 'Ton ist in der Turnierleitung ausgeschaltet (Reiter Infoscreen)', on: 'Ton an – klicken zum Ausschalten' }[st];
+  }
+  tonBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (tonLocal() && Ton.ready()) localStorage.removeItem('beamerTon');
+    else { localStorage.setItem('beamerTon', '1'); Ton.unlock(); setTimeout(() => { tonUi(); if (Ton.ready()) Ton.play('aufruf'); }, 150); }
+    tonUi();
+  });
+  tonBtn.addEventListener('dblclick', (e) => e.stopPropagation());
+  // jeder Klick auf die Seite schaltet den Ton im Browser frei
+  document.addEventListener('click', () => { if (tonLocal() && !Ton.ready()) { Ton.unlock(); setTimeout(tonUi, 150); } });
+  // mit Kiosk-Option (--autoplay-policy=no-user-gesture-required) geht es ohne Klick
+  if (tonLocal()) Ton.unlock();
+  tonUi(); setInterval(tonUi, 3000);
+
+  // Würfe: 180, Bull-Finish, High Finish, Bust bei hohem Rest
+  window.addEventListener('wurf', (e) => {
+    const v = e.detail; if (!v || v.kind === 'shootout') return;
+    if (v.score === 180) { if (tonOk('s180')) Ton.play('180'); }
+    else if (v.finish && v.darts[v.darts.length - 1] === 'Bull') { if (tonOk('bull')) Ton.play('bull'); }
+    else if (v.finish && v.checkout >= 100) { if (tonOk('highfinish')) Ton.play('highfinish'); }
+    else if (v.bust && v.rest >= 60 && tonOk('bust')) Ton.play('bust');
+  });
+  // Durchsage der Turnierleitung
+  window.addEventListener('durchsage', (e) => { if (tonOk('durchsage')) Ton.say(e.detail.text, { sound: 'aufruf', jetzt: true, raw: true }); });
+
+  // Konfetti über der Kachel des Siegers
+  function confetti(board) {
+    const tile = document.querySelector(`#slides .tile[data-b="${board}"]`);
+    if (!tile) return;
+    const sr = stage.getBoundingClientRect(), s = sr.width / 1920, r = tile.getBoundingClientRect();
+    const x = (r.left - sr.left) / s, y = (r.top - sr.top) / s, w = r.width / s, h = r.height / s;
+    const cv = document.createElement('canvas'); cv.className = 'fxconf';
+    const W = w + 120, H = h + 160; cv.width = W; cv.height = H;
+    Object.assign(cv.style, { left: x - 60 + 'px', top: y - 120 + 'px', width: W + 'px', height: H + 'px' });
+    stage.appendChild(cv);
+    const g = cv.getContext('2d'), COL = ['#ff1744', '#ffea00', '#00e676', '#00b0ff', '#d500f9', '#ff9100', '#ffffff', '#1e4fc6'];
+    const P = Array.from({ length: 160 }, (_, i) => ({
+      x: 60 + Math.random() * w, y: i < 80 ? 120 + h * 0.15 + Math.random() * 30 : 60 + Math.random() * 60, // Hälfte springt aus der Kachel, Hälfte rieselt
+      vx: (Math.random() - 0.5) * 7, vy: i < 80 ? -6 - Math.random() * 9 : Math.random() * 2,
+      s: 6 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.35, c: COL[i % COL.length], wob: Math.random() * 6,
+    }));
+    const t0 = performance.now();
+    (function frame(t) {
+      const age = t - t0; g.clearRect(0, 0, W, H);
+      g.globalAlpha = age > 3200 ? Math.max(0, 1 - (age - 3200) / 800) : 1;
+      for (const p of P) {
+        p.vy = Math.min(p.vy + 0.28, 4.5); p.vx *= 0.985; p.x += p.vx + Math.sin(age / 180 + p.wob) * 0.8; p.y += p.vy; p.r += p.vr;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2 * Math.abs(Math.cos(p.r * 2)) + 1); g.restore();
+      }
+      if (age < 4000) requestAnimationFrame(frame); else cv.remove();
+    })(t0);
+  }
+
+  // Zustandswechsel erkennen: Aufrufe, Spielende, Matchdarts, Erinnerungen, Turniersieg
+  let seen = null; const pendingCalls = []; let clockOff = 0;
+  const drawRunning = () => drawState && !drawState.done;
+  function running(d) {
+    const out = [];
+    d.group.forEach((m) => { if (m.status === 'called' && m.board) out.push({ ...m, target: 2, kind: 'legs' }); });
+    d.finals.forEach((m) => { if (m.board && !m.winner) out.push(m); });
+    return out;
+  }
+  function track(d) {
+    clockOff = (d.serverNow || Date.now()) - Date.now();
+    const list = running(d), first = !seen;
+    if (first) seen = { calls: new Set(), done: new Set(), md: new Set(), rem: new Set(), phase: d.phase };
+    for (const m of list) {
+      const key = m.id + '@' + m.board, L = m.live;
+      // Aufruf
+      if (!seen.calls.has(key)) {
+        seen.calls.add(key);
+        if (!first) pendingCalls.push(m.id);
+      }
+      // Spielende → Konfetti + Gong + Sieger ansagen
+      if (L && L.done && !seen.done.has(m.id)) {
+        seen.done.add(m.id);
+        if (!first) {
+          const shoot = m.kind === 'shootout', aw = shoot ? L.scoreA > L.scoreB : L.legsA > L.legsB;
+          const W = aw ? m.a : m.b, Lo = aw ? m.b : m.a;
+          const sc = shoot ? (aw ? `${L.scoreA} zu ${L.scoreB}` : `${L.scoreB} zu ${L.scoreA}`) : (aw ? `${L.legsA} zu ${L.legsB}` : `${L.legsB} zu ${L.legsA}`);
+          setTimeout(() => confetti(m.board), 600);
+          if (tonOk('sieg')) setTimeout(() => Ton.say(`${W.name} gewinnt ${sc} gegen ${Lo.name}.`, { sound: 'sieg' }), 1500);
+        }
+      }
+      // Matchdarts: Spieler am Wurf kann mit einem Finish das Spiel gewinnen (einmal je Leg und Spieler)
+      if (L && L.starter && !L.done && m.kind !== 'shootout' && L.toThrow && window.Scoring) {
+        const me = L.toThrow, legs = me === 'a' ? L.legsA : L.legsB, rest = me === 'a' ? L.restA : L.restB;
+        const mk = `${m.id}:${L.legsA + L.legsB}:${me}`;
+        if (legs === (m.target || 2) - 1 && rest <= 170 && Scoring.checkout(rest, 3) && !seen.md.has(mk)) {
+          seen.md.add(mk);
+          // kurz warten (Ansage der vorigen Aufnahme), dann nur spielen, wenn derselbe Spieler noch am Wurf ist
+          if (!first && tonOk('matchdart')) setTimeout(() => {
+            const cur = running(D).find((x) => x.id === m.id), CL = cur && cur.live;
+            if (CL && !CL.done && CL.toThrow === me && CL.legsA + CL.legsB === L.legsA + L.legsB && (me === 'a' ? CL.restA : CL.restB) === rest) Ton.play('matchdart');
+          }, 900);
+        }
+      }
+    }
+    // Turniersieg
+    if (seen.phase !== 'done' && d.phase === 'done' && !first && tonOk('sieger')) {
+      const fin = d.finals.find((m) => m.tree === 'cf' && m.target === 3);
+      const rf = d.finals.filter((m) => m.tree === 'rs' && !m.third).sort((a, b) => b.roundIdx - a.roundIdx)[0];
+      const W = (m) => (m && m.winner ? (m.winner === m.a.id ? m.a.name : m.b.name) : null);
+      Ton.say(`Turniersieger: ${W(fin) || ''}. Herzlichen Glückwunsch!${W(rf) ? ` Rising Star: ${W(rf)}.` : ''}`, { sound: 'sieger' });
+    }
+    seen.phase = d.phase;
+    flushCalls();
+  }
+  // Aufrufe ansagen (während der Auslosungs-Animation warten sie)
+  function flushCalls() {
+    if (drawRunning() || !pendingCalls.length || !D) return;
+    const ids = pendingCalls.splice(0);
+    if (!tonOk('aufrufe')) return;
+    for (const id of ids) {
+      const m = running(D).find((x) => x.id === id); if (!m) continue;
+      const sch = m.live && m.live.schiri ? ` Schiri: ${m.live.schiri}.` : '';
+      Ton.say(`Board ${m.board}. ${m.a.name} gegen ${m.b.name}.${sch}`, { sound: 'aufruf' });
+    }
+  }
+  // Erinnerung nach 3 und 6 Minuten, solange am Tablet noch niemand bestätigt hat
+  setInterval(() => {
+    flushCalls();
+    if (!D || !seen) return;
+    const now = Date.now() + clockOff;
+    for (const m of running(D)) {
+      if (!m.calledAt || (m.live && (m.live.ok.a || m.live.ok.b))) continue;
+      const min = (now - m.calledAt) / 60000;
+      for (const step of [3, 6]) {
+        const k = `${m.id}@${m.board}:${step}`;
+        if (min >= step && !seen.rem.has(k)) {
+          seen.rem.add(k);
+          if (min < step + 1 && tonOk('erinnerung')) Ton.say(`Erinnerung: Board ${m.board}. ${m.a.name} und ${m.b.name}, bitte ans Board.`, { sound: 'aufruf' });
+        }
+      }
+    }
+  }, 5000);
+
+  T.live('/api/state', (d) => { render(d); checkDraw(d); track(d); });
+}
+</script>
+</body>
+</html>

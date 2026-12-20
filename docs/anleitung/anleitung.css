@@ -1,0 +1,101 @@
+/* Gemeinsames Layout der Anleitungen (A4, wird per Chrome headless zu PDF – tools/pdf.mjs) */
+@font-face{font-family:Redwing;src:url(../../public/fonts/Redwing-Medium.otf) format("opentype");font-weight:500}
+@font-face{font-family:Redwing;src:url(../../public/fonts/Redwing-Light.otf) format("opentype");font-weight:300}
+@font-face{font-family:Varta;src:url(../../public/fonts/Varta-Regular.ttf);font-weight:400}
+@font-face{font-family:Varta;src:url(../../public/fonts/Varta-SemiBold.ttf);font-weight:600}
+@font-face{font-family:Varta;src:url(../../public/fonts/Varta-Bold.ttf);font-weight:700}
+@font-face{font-family:Kaushan;src:url(../../public/fonts/KaushanScript.woff2) format("woff2")}
+
+:root{--steel:#2a2c2f;--steel3:#1f2124;--plate:#d4d5d1;--blue:#1e4fc6;--red:#d8261d;--ink:#1d1f22;--mute:#5d6166;--line:#c9cac6;--paper:#fff}
+@page{size:A4;margin:16mm 15mm 17mm 15mm;
+  @bottom-left{content:var(--doc, "");font:9pt Varta,sans-serif;color:#7a7e83}
+  @bottom-right{content:"Seite " counter(page) " von " counter(pages);font:9pt Varta,sans-serif;color:#7a7e83}}
+@page cover{margin:0;@bottom-left{content:none}@bottom-right{content:none}}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:10.5pt/1.5 Varta,system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+@media screen{body{max-width:210mm;margin:0 auto;padding:0 15mm 20mm;background:#fff;box-shadow:0 0 30px #0003}html{background:#888}}
+
+/* Titelseite */
+.cover{page:cover;height:297mm;width:210mm;position:relative;overflow:hidden;color:#f4f4f0;break-after:page;
+  background:repeating-linear-gradient(90deg,#2c2e31 0 2px,#27292c 2px 4px);display:flex;flex-direction:column}
+@media screen{.cover{margin:0 -15mm 10mm}}
+.cover .band{height:9mm;background:var(--blue)}
+.cover .inner{flex:1;padding:26mm 20mm 18mm;display:flex;flex-direction:column}
+.cover .crest{width:34mm}
+.cover .kicker{font:500 15pt Redwing,sans-serif;letter-spacing:.06em;color:#b9bbb8;margin-top:14mm;text-transform:uppercase}
+.cover h1{font:500 46pt/1.02 Redwing,sans-serif;margin:3mm 0 0}
+.cover .script{font:34pt Kaushan,cursive;color:#5d8bff;margin:2mm 0 0}
+.cover .lead{font-size:13pt;max-width:150mm;color:#e2e3df;margin-top:10mm}
+.cover .board{position:absolute;right:-38mm;bottom:-38mm;width:150mm;opacity:.9}
+.cover .foot{margin-top:auto;font-size:11pt;color:#b9bbb8;line-height:1.45;position:relative;z-index:1}
+.cover .foot b{color:#f4f4f0}
+
+/* Inhalt */
+h2{font:500 21pt/1.15 Redwing,sans-serif;color:var(--steel);margin:0 0 3mm;padding-bottom:2mm;border-bottom:1.2mm solid var(--blue);break-after:avoid}
+h2.new{break-before:page}
+h3{font:500 14pt/1.2 Redwing,sans-serif;color:var(--blue);margin:6mm 0 1.5mm;break-after:avoid}
+h4{font-weight:700;font-size:10.5pt;margin:4mm 0 1mm;break-after:avoid}
+p{margin:0 0 2.4mm}
+ul,ol{margin:0 0 2.6mm;padding-left:6mm}
+li{margin:0 0 1mm}
+a{color:var(--blue)}
+code{font:9.5pt ui-monospace,Consolas,monospace;background:#eef0f3;padding:.2mm 1.2mm;border-radius:1mm}
+pre{font:8.8pt/1.45 ui-monospace,Consolas,monospace;background:#1f2124;color:#e8e9e4;padding:3mm 4mm;border-radius:2mm;white-space:pre-wrap;break-inside:avoid;margin:0 0 3mm;border-left:1.2mm solid var(--blue)}
+pre .c{color:#8fa0b8}
+kbd,.k{display:inline-block;font:700 9.5pt Varta,sans-serif;padding:0 2mm;border-radius:1.2mm;border:.3mm solid #8a8d90;background:#e4e5e2;color:#1d1f22;line-height:1.5;white-space:nowrap}
+.k.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.k.red{background:#d9463b;border-color:#d9463b;color:#fff}
+.k.green{background:#2f9e55;border-color:#2f9e55;color:#fff}
+.k.navy{background:#0d1a5c;border-color:#0d1a5c;color:#fff}
+.k.orange{background:#fff;border-color:#ff9a1f;color:#b85f00}
+.toc{columns:2;column-gap:10mm;padding:4mm 5mm;background:#f2f3f1;border-radius:2mm;margin:0 0 5mm;font-size:10pt}
+.toc ol{margin:0;padding-left:5mm}
+.toc li{margin:0 0 .8mm;break-inside:avoid}
+
+/* Hinweiskästen */
+.box{border-radius:2mm;padding:3mm 4mm;margin:2mm 0 3.5mm;break-inside:avoid;background:#eef3ff;border-left:1.4mm solid var(--blue)}
+.box.warn{background:#fff4e5;border-color:#e08a00}
+.box.stop{background:#fdeceb;border-color:var(--red)}
+.box.ok{background:#ebf7ef;border-color:#2f9e55}
+.box > b:first-child{display:block;margin-bottom:.8mm}
+.box p:last-child,.box ul:last-child{margin-bottom:0}
+
+/* Schritte */
+.steps{counter-reset:s;list-style:none;padding:0;margin:0 0 3mm}
+.steps > li{counter-increment:s;position:relative;padding:0 0 0 10mm;margin:0 0 2.4mm;break-inside:avoid}
+.steps > li::before{content:counter(s);position:absolute;left:0;top:.2mm;width:6.5mm;height:6.5mm;border-radius:50%;background:var(--blue);color:#fff;font:700 9.5pt/6.6mm Varta,sans-serif;text-align:center}
+
+/* Bilder */
+figure{margin:2mm 0 4mm;break-inside:avoid;text-align:center}
+figure img{max-width:100%;border:.3mm solid #9a9d9f;border-radius:1.5mm;box-shadow:0 .6mm 2mm #0002}
+figcaption{font-size:9pt;color:var(--mute);margin-top:1.4mm;text-align:center;line-height:1.35}
+.w40 img{width:40%}.w50 img{width:50%}.w60 img{width:60%}.w70 img{width:70%}.w80 img{width:80%}.w100 img{width:100%}
+.row2,.row3{display:grid;gap:5mm;margin:2mm 0 4mm;break-inside:avoid;align-items:start}
+.row2{grid-template-columns:1fr 1fr}.row3{grid-template-columns:1fr 1fr 1fr}
+.row2 figure,.row3 figure{margin:0}
+.side{display:grid;grid-template-columns:62mm 1fr;gap:6mm;align-items:start;margin:2mm 0 4mm;break-inside:avoid}
+.side.r{grid-template-columns:1fr 62mm}
+.side.wide{grid-template-columns:80mm 1fr}
+.side figure{margin:0}
+
+/* Tabellen */
+table{border-collapse:collapse;width:100%;margin:1mm 0 4mm;font-size:9.8pt;break-inside:auto}
+th,td{text-align:left;vertical-align:top;padding:1.6mm 2.2mm;border-bottom:.25mm solid var(--line)}
+th{background:var(--steel);color:#f4f4f0;font-weight:600}
+tr{break-inside:avoid}
+tbody tr:nth-child(even) td{background:#f6f6f4}
+td:first-child{white-space:nowrap}
+table.keys td:first-child{width:30mm}
+.keep{break-inside:avoid}
+.muted{color:var(--mute)}
+.small{font-size:9pt}
+.nb{break-before:page}
+/* Hochformat-Bilder (Tablet, Handy) nicht zu groß werden lassen */
+.row3 img{max-height:86mm;width:auto}
+.row2 img{max-height:118mm;width:auto}
+.side img{max-height:110mm;width:auto}
+.row4{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin:2mm 0 4mm;break-inside:avoid;align-items:start}
+.row4 figure{margin:0}.row4 img{max-height:72mm;width:auto}
+.short img{max-height:86mm !important}
+.w100 img{width:auto;max-width:100%;max-height:120mm}

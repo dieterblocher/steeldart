@@ -1,0 +1,16 @@
+services:
+  turnier:
+    build: .
+    container_name: steeldart-turnier
+    restart: unless-stopped
+    ports:
+      - "80:8080"
+    environment:
+      ADMIN_PASSWORD: "bitte-aendern"        # Rolle Admin: alle Einstellungen, Zurücksetzen, Testmodus
+      LEITUNG_PASSWORD: "auch-aendern"       # Rolle Turnierleitung: Turnierbetrieb (leer = nur Admin)
+      # Adresse, unter der Handys den Server erreichen (für die QR-Codes). Hinter einem Proxy die
+      # echte Adresse eintragen, z. B. https://turnier.example.de – oder im Admin unter Einstellungen.
+      PUBLIC_URL: "http://192.168.10.10"
+      TZ: Europe/Berlin
+    volumes:
+      - ./data:/data

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lauftext</title>
+<link rel="stylesheet" href="/static/css/app.css">
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#000}
+.run{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-family:Redwing,sans-serif;font-size:min(60vh,160px);color:#fff;animation:run linear infinite;left:0;padding-left:100vw}
+@keyframes run{from{transform:translate(0,-50%)}to{transform:translate(-100%,-50%)}}
+</style>
+</head>
+<body><div class="run" id="r"></div>
+<script src="/static/js/common.js"></script>
+<script>
+{ let last = '';
+  T.live('/api/ticker.json', (d) => { const t = d.text || ''; if (t === last) return; last = t; const r = document.getElementById('r'); r.textContent = t + '     +++     '; r.style.animationDuration = Math.max(15, t.length * 0.18) + 's'; });
+}
+</script></body></html>
