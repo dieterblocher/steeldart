@@ -34,10 +34,10 @@ body{background:#fff;color:#1d1f22}
     let html = '';
     for (let b = 1; b <= d.settings.boards; b++) {
       const url = `${base}/b/${d.boardTokens[b]}`;
-      html += `<div class="sheet"><img class="logo" src="/static/img/logo.png" alt=""><div class="t">${T.esc(d.settings.name)}</div><div class="b">Board ${b}</div>
+      html += `<div class="sheet"><img class="logo" src="/logo" alt=""><div class="t">${T.esc(d.settings.name)}</div><div class="b">Board ${b}</div>
         <div class="q"><a href="${T.esc(url)}">${img(url)}</a></div><div class="how"><b>Tablet einrichten:</b> Code mit dem Tablet scannen oder den Link öffnen – das Tablet bedient dann dieses Board. Nicht aushängen.</div><div class="u"><a href="${T.esc(url)}">${T.esc(url)}</a></div></div>`;
     }
-    html += `<div class="sheet"><img class="logo" src="/static/img/logo.png" alt=""><div class="t">${T.esc(d.settings.name)}</div><div class="b" style="font-size:80px">Live dabei</div>
+    html += `<div class="sheet"><img class="logo" src="/logo" alt=""><div class="t">${T.esc(d.settings.name)}</div><div class="b" style="font-size:80px">Live dabei</div>
       <div class="q"><a href="${T.esc(base)}/">${img(base + '/')}</a></div><div class="how">Spielplan, Tabelle und Turnierbäume live aufs Handy.</div><div class="u"><a href="${T.esc(base)}/">${T.esc(base)}/</a></div></div>`;
     document.getElementById('out').innerHTML = html;
   }).catch(() => { location.href = '/admin'; });

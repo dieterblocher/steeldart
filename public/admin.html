@@ -45,12 +45,12 @@ section{margin-bottom:28px}
 </head>
 <body>
 <div id="login" class="login hide">
-  <img src="/static/img/logo.png" alt="" style="width:64px">
+  <img src="/logo" alt="" style="width:64px">
   <h1>Turnierleitung</h1>
   <form id="lf"><label for="pw">Passwort</label><input id="pw" type="password" autocomplete="current-password" style="width:100%"><p><button class="btn primary">Anmelden</button></p></form>
 </div>
 <div id="app" class="hide">
-<header class="top"><div class="wrap"><img src="/static/img/logo.png" alt=""><div style="flex:1"><h1 id="title">Turnierleitung</h1><div class="sub" id="phase"></div></div>
+<header class="top"><div class="wrap"><img src="/logo" alt=""><div style="flex:1"><h1 id="title">Turnierleitung</h1><div class="sub" id="phase"></div></div>
   <span class="pill" id="rolePill"></span><a class="btn small" href="/" target="_blank">Live</a><a class="btn small" href="/infoscreen" target="_blank">Infoscreen</a><a class="btn small hide" id="helpLink" href="/anleitung/Anleitung-Turnierleitung.pdf" target="_blank" title="Anleitung für die Turnierleitung (PDF)">Anleitung</a><button class="btn small" id="logout">Abmelden</button></div></header>
 <main class="wrap">
   <div class="tabs" id="tabs">
@@ -228,7 +228,7 @@ section{margin-bottom:28px}
       </form>
       <h3 style="margin-top:18px">Logo</h3>
       <div class="row" style="align-items:center;gap:14px">
-        <img id="logoPrev" src="/static/img/logo.png" alt="Logo" style="width:72px;height:88px;object-fit:contain;background:#d4d5d1;border-radius:8px;padding:4px">
+        <img id="logoPrev" src="/logo" alt="Logo" style="width:72px;height:88px;object-fit:contain;background:#d4d5d1;border-radius:8px;padding:4px">
         <div>
           <p class="muted" style="margin:0 0 6px" id="logoInfo"></p>
           <div class="row"><label class="btn" style="margin:0">Logo hochladen<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" class="hide"></label><button class="btn danger" id="logoReset" type="button">Standardlogo</button></div>
@@ -782,7 +782,7 @@ section{margin-bottom:28px}
     const l = D.logo || {};
     $('logoInfo').textContent = l.custom ? `Eigenes Logo (${String(l.type).toUpperCase()}, ${Math.max(1, Math.round(l.size / 1024))} KB)` : 'Standardlogo der SpVgg Leidringen';
     $('logoReset').classList.toggle('hide', !l.custom);
-    const src = '/static/img/logo.png?v=' + (l.at || 0);
+    const src = '/logo?v=' + (l.at || 0);
     if ($('logoPrev').getAttribute('src') !== src) $('logoPrev').src = src;
   }
   $('logoFile').addEventListener('change', async () => {

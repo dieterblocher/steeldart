@@ -2,6 +2,14 @@
 window.T = (() => {
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  // Logo nicht geladen (z. B. Server gerade neu gestartet)? Alle 10 s neu versuchen – Beamer laufen stundenlang ohne Neuladen
+  const isLogo = (img) => img && img.tagName === 'IMG' && /^\/logo(\?|$)/.test(img.getAttribute('src') || '');
+  const retryLogo = (img) => setTimeout(() => { img.src = '/logo?v=' + Date.now(); }, 10000);
+  document.addEventListener('error', (e) => { if (isLogo(e.target)) retryLogo(e.target); }, true);
+  // Fehler vor dem Laden dieses Skripts verpasst der Handler → beim Start einmal nachsehen
+  const checkLogos = () => document.querySelectorAll('img').forEach((img) => { if (isLogo(img) && img.complete && !img.naturalWidth) retryLogo(img); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', checkLogos); else checkLogos();
+
   async function api(url, body) {
     const opt = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
     const r = await fetch(url, opt);
@@ -110,7 +118,7 @@ window.T = (() => {
           window.dispatchEvent(new CustomEvent('sounds')); // Sounds hochgeladen/gelöscht → Liste neu laden (ton.js)
         } else if (name === 'logo') {
           // Logo im Admin geändert → alle Logo-Bilder neu laden
-          document.querySelectorAll('img[src^="/static/img/logo.png"]').forEach((img) => { img.src = '/static/img/logo.png?v=' + data; });
+          document.querySelectorAll('img[src^="/logo"]').forEach((img) => { img.src = '/logo?v=' + data; });
         } else if (name === 'durchsage') {
           window.dispatchEvent(new CustomEvent('durchsage', { detail: JSON.parse(data) }));
         } else if (name === 'pfeil') {

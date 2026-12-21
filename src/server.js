@@ -279,7 +279,7 @@ function soundList() {
 }
 // ---------- Eigenes Logo ----------
 // Admin → Einstellungen → Logo: liegt als data/logo.<png|jpg|webp|svg> und ersetzt public/img/logo.png überall,
-// wo /static/img/logo.png verwendet wird (Kopfzeilen, Infoscreen, Tablets, QR-Blätter). Favicons bleiben.
+// wo /logo verwendet wird (früher /static/img/logo.png – das hatten Browser 1 Tag gecacht, deshalb neue Adresse) (Kopfzeilen, Infoscreen, Tablets, QR-Blätter). Favicons bleiben.
 const LOGO_EXT = ['png', 'jpg', 'webp', 'svg'];
 const LOGO_MAX = 1024 * 1024;
 function logoFile() {
@@ -635,7 +635,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/') { res.writeHead(302, { Location: '/training' }); return res.end(); }
       if (p === '/training' || p === '/training/') return serveFile(res, 'board.html');
       if (p === '/favicon.ico') return serveFile(res, 'img/favicon.ico');
-      if (p === '/static/img/logo.png') return serveLogo(res);
+      if (p === '/logo' || p === '/static/img/logo.png') return serveLogo(res);
       if (TRAINING_FILES.test(p)) return p === '/static/js/scoring.js' ? serveFile(res, 'scoring.js', __dirname) : serveFile(res, p.slice(8));
       return fail(res, 'Nicht gefunden', 404);
     }
@@ -651,7 +651,7 @@ const server = http.createServer(async (req, res) => {
       if (/^\/b\/[\w-]+$/.test(p)) return serveFile(res, 'board.html');
       if (p === '/training' || p === '/training/') return serveFile(res, 'board.html');
       if (p === '/static/js/scoring.js') return serveFile(res, 'scoring.js', __dirname);
-      if (p === '/static/img/logo.png') return serveLogo(res);
+      if (p === '/logo' || p === '/static/img/logo.png') return serveLogo(res);
       if (/^\/anleitung\/Anleitung-[\w-]+\.pdf$/.test(p)) return serveFile(res, p.slice(11), ANLEITUNG_DIR);
       // hochgeladene Sounds vor denen im Image
       if (p.startsWith('/static/sounds/') && SOUND_RE.test(p.slice(15)) && fs.existsSync(path.join(SOUND_DIR, p.slice(15)))) return serveFile(res, p.slice(15), SOUND_DIR);
