@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Turnierverwaltung Steeldart SpVgg Leidringen – Admin, Board-Eingabe per QR, Zuschauer, Beamer, LED-Laufschrift",
   "main": "src/server.js",
-  "scripts": { "start": "node src/server.js", "test": "node test/scoring.js && node test/sim.js && node test/stress.js 150" },
+  "scripts": { "start": "node src/server.js", "test": "node test/browser-syntax.js && node test/scoring.js && node test/sim.js && node test/stress.js 150" },
   "license": "MIT",
   "private": true
 }

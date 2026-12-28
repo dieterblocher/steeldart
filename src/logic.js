@@ -566,13 +566,17 @@ function liveSummary(st, id, info) {
   }
   if (info.kind === 'shootout') {
     const last = { a: null, b: null };
-    r.visits.forEach((v) => { last[v.p] = v.score; });
+    const lastDarts = { a: null, b: null };
+    r.visits.forEach((v) => { last[v.p] = v.score; lastDarts[v.p] = v.darts; });
     // Shootout-Average: Punkte pro Aufnahme (3 Pfeile)
     const avg = (q) => (r.count[q] ? Math.round((r.sum[q] / r.count[q]) * 100) / 100 : null);
-    return { ...base, scoreA: r.scoreA, scoreB: r.scoreB, countA: r.count.a, countB: r.count.b, extra: r.extra, last, avgA: avg('a'), avgB: avg('b') };
+    return { ...base, scoreA: r.scoreA, scoreB: r.scoreB, countA: r.count.a, countB: r.count.b, extra: r.extra, last, lastDarts, visits: { a: r.count.a, b: r.count.b }, avgA: avg('a'), avgB: avg('b') };
   }
   const lv = (v) => (v ? (v.bust ? 'Bust' : v.score) : null);
-  return { ...base, legsA: r.legsA, legsB: r.legsB, restA: r.rest.a, restB: r.rest.b, avgA: r.darts.a ? r.avgA : null, avgB: r.darts.b ? r.avgB : null, last: { a: lv(r.lastVisit.a), b: lv(r.lastVisit.b) } };
+  return { ...base, legsA: r.legsA, legsB: r.legsB, restA: r.rest.a, restB: r.rest.b, avgA: r.darts.a ? r.avgA : null, avgB: r.darts.b ? r.avgB : null, last: { a: lv(r.lastVisit.a), b: lv(r.lastVisit.b) },
+    // die einzelnen Pfeile dazu (Infoscreen: „zuletzt 48: S18 - S20 - S10“)
+    lastDarts: { a: r.lastVisit.a ? r.lastVisit.a.darts : null, b: r.lastVisit.b ? r.lastVisit.b.darts : null },
+    visits: { a: r.legVisits.a, b: r.legVisits.b } };
 }
 
 // Aufrufe von Finalspielen, deren Paarung sich durch eine Korrektur geändert hat (oder die wieder

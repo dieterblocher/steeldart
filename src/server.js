@@ -62,8 +62,9 @@ st.settings.tickerParts = { ...L.defaultState().settings.tickerParts, ...st.sett
 // früherer Sammelschalter „effekte“ → einzelne Anlässe
 if ('effekte' in st.settings.ton) { for (const k of ['s180', 'bull', 'highfinish', 'matchdart', 'bust', 'sieg', 'sieger']) st.settings.ton[k] = st.settings.ton.effekte; delete st.settings.ton.effekte; }
 st.lastLoser = st.lastLoser || {};
+const newToken = () => crypto.randomBytes(6).toString('base64url');
 const ensureTokens = () => {
-  for (let b = 1; b <= st.settings.boards; b++) if (!st.boardTokens[b]) st.boardTokens[b] = crypto.randomBytes(6).toString('base64url');
+  for (let b = 1; b <= st.settings.boards; b++) if (!st.boardTokens[b]) st.boardTokens[b] = newToken();
 };
 ensureTokens();
 let rev = 1, lastBackup = 0;
@@ -221,6 +222,7 @@ function liveRaw(m) {
 // gekoppelt; andere sehen einen Hinweis und dürfen nichts eingeben. Nach 3 min Inaktivität darf ein anderes
 // Gerät übernehmen, sofort nur über „Gerät freigeben“ im Admin. Ohne Kennung (API, Skripte) keine Sperre.
 const boardLocks = new Map(); // board -> {id, at}
+let clientLogs = []; // Zeitpunkte der letzten Browser-Fehlermeldungen (/api/clientlog, höchstens 30/min)
 // Offene Infoscreens: id -> {ton: 'aus'|'klick'|'bereit', ip, at, since}; ohne Meldung seit 25 s gelten sie als geschlossen
 const screens = new Map();
 const SCREEN_STALE_MS = 25e3;
@@ -476,7 +478,13 @@ const actions = {
   },
   logoReset() { for (const e of LOGO_EXT) fs.rmSync(path.join(DATA_DIR, 'logo.' + e), { force: true }); logoChanged(); },
   regenTokens() { st.boardTokens = {}; ensureTokens(); boardLocks.clear(); },
-  releaseBoard(b) { boardLocks.delete(Number(b.board)); },
+  // Gerät freigeben (Issue #5): Kopplung lösen und dem Board sofort einen neuen Code geben – das alte Gerät
+  // kommt damit nicht mehr hinein, das neue scannt den QR-Code aus der Board-Kachel im Admin
+  releaseBoard(b) {
+    const n = Number(b.board);
+    boardLocks.delete(n);
+    if (st.boardTokens[n]) st.boardTokens[n] = newToken();
+  },
   importState(b) {
     if (!b.state || !b.state.settings || !Array.isArray(b.state.players)) throw new Error('Keine gültige Sicherung.');
     const keep = st.boardTokens;
@@ -674,6 +682,18 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     // eigene Sounds (<anlass>[-n].mp3), der Infoscreen wählt zufällig eine Variante
+    // Fehler aus dem Browser (Board-Seite, Diagnose ältere Tablets) ins Log schreiben; gebremst, gekürzt
+    if (p === '/api/clientlog' && req.method === 'POST') {
+      const now = Date.now();
+      clientLogs = clientLogs.filter((t) => now - t < 60e3);
+      if (clientLogs.length < 30) {
+        clientLogs.push(now);
+        let b = {}; try { b = await readBody(req); } catch { /* egal */ }
+        const txt = (v) => String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').slice(0, 600);
+        console.warn(`Browser-Fehler von ${clientIp(req)} [${txt(b.page)}]: ${txt(b.msg)} | ${txt(b.ua)}`);
+      }
+      return ok(res, { ok: true });
+    }
     // Infoscreens melden sich alle 10 s mit ihrem Ton-Zustand (für die Anzeige im Admin)
     if (p === '/api/screen' && req.method === 'POST') {
       const b = await readBody(req);

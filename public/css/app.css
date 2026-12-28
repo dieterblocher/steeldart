@@ -139,7 +139,8 @@ tr[data-pid]:hover td{background:rgba(58,106,230,.14)}
 .tile .tr.win::before{content:'🎉';font-size:1.2em;line-height:1}
 .tile .tr.win .nm{font-weight:700;color:#8fe3ad}
 .tile .tm .wn{color:#8fe3ad;font-weight:700}
-.tile .tr .av{grid-column:4;grid-row:1;font-size:.85em;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tile .tr .lv{display:block;text-align:right}.tile .tr .lvd{display:none}.tile .tr .lv b{color:var(--ink);font-weight:600}.tile .tr .lv.hi b{color:#ffd23f}.tile .tr .lv.bust b{color:#ff8a80}
+.tile .tr .av{grid-column:4;grid-row:1;text-align:right;font-size:.85em;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
 .tile .tm{font-size:13px;color:var(--mute);margin-top:4px}
 .tile .tl{font-size:13px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .tl b{color:var(--ink)}

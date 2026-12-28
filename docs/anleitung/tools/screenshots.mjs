@@ -96,8 +96,8 @@ Vanessa Hezel|Waldemar Kohl`.split(/[|\n]/).map((s) => s.trim());
 console.log('Vorbereitung …');
 await act('resetAll');
 await act('settings', { name: '5. Open-Steeldart-Turnier 2026', boards: 6, groupRounds: 3, championsSize: 0, autoCall: true, requireConfirm: false, testMode: false, beamerMode: 'boards', beamerBoards: [], tickerMessage: '', publicUrl: 'http://192.168.178.50' });
-TOK = (await adminState()).boardTokens;
 for (let b = 1; b <= 6; b++) await act('releaseBoard', { board: b });
+TOK = (await adminState()).boardTokens; // Freigeben gibt neue Board-Codes
 
 // ---------- 1. Anmeldung ----------
 await DESK();
@@ -148,6 +148,11 @@ await act('setSchiri', { matchId: onBoard[5].id, name: 'Moni (Theke)' });
 await admin('ov', 1500);
 await shot('admin-board-schiri-fehlt', { sel: '#boards > :nth-child(6)' });
 await shot('admin-board-kachel', { sel: '#boards > :nth-child(1)' });
+await click('#boards > :nth-child(2) .qrz'); await sleep(400);
+{ const r = await ev(`(() => { const t = document.querySelector('#boards > :nth-child(2)').getBoundingClientRect(), p = document.querySelector('#boards > :nth-child(2) .qrpop').getBoundingClientRect();
+    return { x: t.left - 8, y: t.top + scrollY - 8, width: Math.max(t.right, p.right) - t.left + 16, height: Math.max(t.bottom, p.bottom) - t.top + 16 }; })()`);
+  if (!ONLY || ONLY.has('admin-board-qr')) { const s = await c.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { scale: 1, ...r } }); fs.writeFileSync(OUT + 'admin-board-qr.png', Buffer.from(s.data, 'base64')); shots++; console.log('  ✓ admin-board-qr'); } }
+await click('#boards > :nth-child(2) .qrz'); await sleep(300);
 
 // ---------- 5. Tablet: Begrüßung, Los, Scoring ----------
 await TABLET(); await c.go(`${BASE}/b/${TOK[1]}`, 1800);
@@ -226,6 +231,17 @@ await c.go(`${BASE}/b/${TOK[1]}`, 1800);
 await shot('tablet-gesperrt');
 await ev(`localStorage.setItem('steeldart-geraet', 'doku-tablet')`);
 for (let b = 1; b <= 6; b++) await act('releaseBoard', { board: b });
+TOK = (await adminState()).boardTokens;
+
+// Unbekannter Board-Code (z. B. alter QR-Code nach „Gerät freigeben“)
+await c.go(`${BASE}/b/alterCode`, 1800);
+await shot('tablet-unbekannt');
+
+// Fehleranzeige (ältere Tablets): common.js blockieren = Seite startet nicht
+await c.send('Network.enable'); await c.send('Network.setBlockedURLs', { urls: ['*/static/js/common.js*'] });
+await c.go(`${BASE}/b/${TOK[1]}`, 2000);
+await shot('tablet-fehler');
+await c.send('Network.setBlockedURLs', { urls: [] });
 
 // ---------- 6. Mitten in der Vorrunde ----------
 console.log('Vorrunde spielen …');
@@ -270,10 +286,11 @@ await admin('led');
 await shot('admin-led', { full: true, maxH: 1400 });
 await admin('se');
 await shot('admin-einstellungen', { full: true, maxH: 2200 });
+await shot('admin-anleitungen', { sel: '#docsCard' });
 
 // QR-Seite
-await DESK(); await c.go(BASE + '/qr', 2000);
-await shot('qr-seite', { full: true, maxH: 1800 });
+await DESK(); await c.go(BASE + '/qr#b1', 2000);
+await shot('qr-seite', { full: true, maxH: 1500 });
 
 // ---------- 7. Vorrunde fertig, Tabelle ----------
 console.log('Vorrunde fertig spielen …');

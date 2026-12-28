@@ -1,17 +1,18 @@
 # Anleitungen (PDF)
 
-Vier Anleitungen für den Turniertag, als HTML geschrieben und mit Chrome headless zu PDF gedruckt:
+Fünf Anleitungen für den Turniertag, als HTML geschrieben und mit Chrome headless zu PDF gedruckt:
 
 | PDF | Für wen |
 | --- | --- |
 | [Anleitung-Teilnehmer.pdf](pdf/Anleitung-Teilnehmer.pdf) | Spieler: Ablauf, Modus, Tabelle, Finalrunden, Tablet, Handy-Ansicht |
 | [Anleitung-Schiri.pdf](pdf/Anleitung-Schiri.pdf) | Schiris am Board-Tablet: jeder Knopf, Los oder Ausbullen, Korrekturen, Shootout, Notfall |
+| [Anleitung-Board-Geraete.pdf](pdf/Anleitung-Board-Geraete.pdf) | Wer die Board-Tablets einrichtet: iPad und Android Schritt für Schritt, Display, Geführter Zugriff/Anheften, Gerätetausch, Fehlersuche, Checkliste |
 | [Anleitung-Turnierleitung.pdf](pdf/Anleitung-Turnierleitung.pdf) | Turnierleitung und Helfer: Admin-Bereich Schritt für Schritt, Sonderfälle, Spickzettel |
 | [Anleitung-Installation.pdf](pdf/Anleitung-Installation.pdf) | Selbst betreiben mit Docker unter Windows (WSL 2) und Linux, HTTP ohne SSL |
 
-Die PDFs stecken auch im Docker-Image und sind unter `/anleitung/Anleitung-<Name>.pdf` erreichbar; im Admin verlinkt (oben „Anleitung“ = Turnierleitung, Einstellungen → „Anleitungen (PDF)“ alle vier).
+Die PDFs stecken auch im Docker-Image und sind unter `/anleitung/Anleitung-<Name>.pdf` erreichbar; im Admin verlinkt (oben „Anleitung“ = Turnierleitung, Einstellungen → „Anleitungen (PDF)“ alle fünf).
 
-Quellen: `teilnehmer.html`, `schiri.html`, `turnierleitung.html`, `installation.html`, gemeinsames Layout `anleitung.css` (A4, Schriften aus `public/fonts`). Bilder in `img/`.
+Quellen: `teilnehmer.html`, `schiri.html`, `turnierleitung.html`, `installation.html`, `geraete.html`, gemeinsames Layout `anleitung.css` (A4, Schriften aus `public/fonts`). Bilder in `img/`.
 
 ## Neu erzeugen
 
@@ -30,7 +31,7 @@ chrome-headless-shell --remote-debugging-port=9333 --no-sandbox about:blank &
 docker run --rm --network host --user "$(id -u):$(id -g)" -v "$PWD":/repo -w /repo node:22-alpine \
   node docs/anleitung/tools/screenshots.mjs http://127.0.0.1:8095 doku
 
-# 4. PDFs (alle oder einzelne: teilnehmer schiri turnierleitung installation)
+# 4. PDFs (alle oder einzelne: teilnehmer schiri turnierleitung installation geraete)
 docker run --rm --network host --user "$(id -u):$(id -g)" -v "$PWD":/repo -w /repo -e HOST_DIR="$PWD" \
   node:22-alpine node docs/anleitung/tools/pdf.mjs
 

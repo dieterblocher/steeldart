@@ -240,14 +240,14 @@ sudo firewall-cmd --permanent --add-service=http &amp;&amp; sudo firewall-cmd --
     <h4>QR-Codes drucken</h4>
     <p>Admin → Einstellungen → <span class="k blue">QR-Codes anzeigen</span> (Seite <code>/qr</code>) und drucken: ein Blatt je Board (nur zum Einrichten der Tablets, <b>nicht aushängen</b>) und eins für die Zuschauer (aushängen). Die QR-Codes enthalten die <b>öffentliche Adresse</b> – erst drucken, wenn die feste IP stimmt.</p>
     <h4>Tablets</h4>
-    <p>Ins Turnier-WLAN, Board-QR-Code scannen, „Zum Home-Bildschirm“, Display nie aus, Ladekabel. Pro Board bedient nur das erste Gerät, das die Seite öffnet, das Spiel. Details in der Anleitung für die Turnierleitung.</p>
+    <p>Ins Turnier-WLAN, Board-QR-Code scannen, „Zum Home-Bildschirm“, Display nie aus, Ladekabel. Pro Board bedient nur das erste Gerät, das die Seite öffnet, das Spiel. Schritt für Schritt für iPad und Android: Anleitung <b>„Board-Geräte einrichten“</b>.</p>
     <h4>Beamer-Rechner</h4>
     <p>Browser auf <code>http://192.168.178.50/infoscreen</code>, Doppelklick = Vollbild. Für Dauerbetrieb Chrome im Kiosk-Modus, z. B. als Verknüpfung:</p>
 <pre><span class="c">Windows:</span> chrome.exe --kiosk --autoplay-policy=no-user-gesture-required http://192.168.178.50/infoscreen
 <span class="c">Linux:</span>   chromium --kiosk --autoplay-policy=no-user-gesture-required http://192.168.178.50/infoscreen</pre>
     <p>Ton: oben rechts auf das Lautsprecher-Symbol klicken.</p>
   </div>
-  <figure><img src="img/qr-seite.png" alt="" style="max-height:115mm"><figcaption>Seite /qr: ein Blatt je Board</figcaption></figure>
+  <figure><img src="img/qr-seite.png" alt="" style="max-height:115mm"><figcaption>Seite /qr: oben Board oder Zuschauer wählen, gedruckt wird die Auswahl</figcaption></figure>
 </div>
 <div class="box stop"><b>Infoscreen nicht mit „localhost“ öffnen</b><p>Der QR-Code, den der Infoscreen zeigt, enthält die Adresse, unter der der Beamer-Browser die Seite geöffnet hat. Läuft der Beamer am Server-PC mit <code>http://localhost/infoscreen</code>, zeigt der QR-Code „localhost“ – und die Handys finden nichts. Deshalb auch am Server-PC die <b>IP-Adresse</b> verwenden.</p></div>
 <figure class="w70"><img src="img/infoscreen-qr.png" alt=""><figcaption>Infoscreen mit QR-Code – unten links steht die Adresse, die im Code steckt</figcaption></figure>

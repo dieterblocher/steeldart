@@ -14,7 +14,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000}
 <body><div class="run" id="r"></div>
 <script src="/static/js/common.js"></script>
 <script>
-{ let last = '';
+(function () { let last = '';
   T.live('/api/ticker.json', (d) => { const t = d.text || ''; if (t === last) return; last = t; const r = document.getElementById('r'); r.textContent = t + '     +++     '; r.style.animationDuration = Math.max(15, t.length * 0.18) + 's'; });
-}
+})();
 </script></body></html>

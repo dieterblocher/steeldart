@@ -80,6 +80,7 @@ html,body{height:100%;overflow:hidden;background:#000}
 .lboards .tile .tr .rs{font-size:46px;line-height:1.1}
 /* Beamer: Average in eigener Zeile unter den Punkten, vorn beginnend */
 .lboards .tile .tr .av{grid-column:1 / -1;grid-row:2;font-size:19px;margin-top:-2px}
+.lboards .tile .tr .av{text-align:left}.lboards .tile .tr .lv{display:inline;text-align:left}.lboards .tile .tr .lv::before{content:' · '}.lboards .tile .tr .lvd,.lboards .tile .tr .lva{display:inline}
 .lboards .tile .tm{font-size:24px;margin-top:6px}
 .lboards .tile .tl{font-size:23px;margin-top:4px;white-space:normal;line-height:1.2}
 .lboards .tile .ts{font-size:20px}
@@ -168,7 +169,7 @@ html,body{height:100%;overflow:hidden;background:#000}
 <script src="/static/js/scoring.js"></script>
 <script src="/static/js/ton.js"></script>
 <script>
-{
+(function () {
   const esc = T.esc;
   const stage = document.getElementById('stage');
   const fit = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`; };
@@ -562,7 +563,7 @@ html,body{height:100%;overflow:hidden;background:#000}
   }, 5000);
 
   T.live('/api/state', (d) => { render(d); checkDraw(d); track(d); });
-}
+})();
 </script>
 </body>
 </html>

@@ -13,6 +13,7 @@
 .bcard{background:#202225;border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .bcard .h{display:flex;justify-content:space-between;align-items:center}
 .bcard .h b{font-family:Redwing,sans-serif;font-weight:500;font-size:24px}
+.bqr{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.bqr .qrz{position:relative;display:inline-flex;align-items:center;gap:5px;padding:2px 9px;min-height:26px;border:1px solid var(--line);border-radius:6px;background:#2a2c2f;color:var(--ink);cursor:pointer;user-select:none}.bqr .qrz:hover,.bqr .qrz.open{border-color:var(--blue2)}.bqr .qrpop{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:40;width:300px;padding:12px;background:#fff;color:#111;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.7);cursor:default;font-size:13px;line-height:1.35}.bqr .qrpop img{display:block;width:276px;height:276px;margin:8px 0;image-rendering:pixelated}.bqr .qrpop .dim{color:#555}.bqr .qrz:hover .qrpop,.bqr .qrz.open .qrpop{display:block}.bqr .qrpop::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
 .rep{border-color:var(--warn)}
 .bcard.noschiri{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
 .bcard .live{background:#17181a;border-radius:4px;padding:6px 8px;font-size:14px;font-variant-numeric:tabular-nums}
@@ -243,7 +244,7 @@ section{margin-bottom:28px}
     </section>
     <section class="card">
       <h2>QR-Codes für die Boards</h2>
-      <p class="muted">Jedes Board hat einen eigenen Code. Damit wird das Tablet des Boards eingerichtet; die Codes nicht aushängen. Pro Board bedient nur ein Gerät das Spiel (Reiter Spielbetrieb → Board-Kachel → „Gerät freigeben“, wenn ein Tablet getauscht wird). „Codes neu erzeugen“ macht alle gedruckten Board-Codes ungültig.</p>
+      <p class="muted">Jedes Board hat einen eigenen Code. Damit wird das Tablet des Boards eingerichtet; die Codes nicht aushängen. Pro Board bedient nur ein Gerät das Spiel (Reiter Spielbetrieb → Board-Kachel → „Gerät freigeben“, wenn ein Tablet getauscht wird – das Board bekommt dabei einen neuen Code, die Kachel zeigt ihn über den Knopf „QR-Code“). „Codes neu erzeugen“ macht alle gedruckten Board-Codes ungültig.</p>
       <div class="row"><a class="btn primary" href="/qr" target="_blank">QR-Codes anzeigen</a><button class="btn danger admin-only" id="regen">Codes neu erzeugen</button></div>
     </section>
     <section class="card">
@@ -271,10 +272,11 @@ section{margin-bottom:28px}
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn primary" id="dSave" value="ok">Speichern</button></div>
 </form></dialog>
 
+<script src="/static/js/qrcode.js"></script>
 <script src="/static/js/common.js"></script>
 <script src="/static/js/ton.js"></script>
 <script>
-{
+(function () {
   const $ = (id) => document.getElementById(id);
   const esc = T.esc;
   let D = null, view = 'ov';
@@ -334,8 +336,8 @@ section{margin-bottom:28px}
     $('dSub').innerHTML = esc(m.label) + (m.detail ? `<br><span style="font-size:14px">${detailTxt(m)}</span>` : '');
     const r = dlgPre || {};
     if (m.kind === 'shootout') {
-      $('dBody').innerHTML = `<div class="two"><div><label for="dsa">${esc(m.a.name)}</label><input id="dsa" type="number" min="0" max="900" value="${r.scoreA ?? ''}"></div>
-        <div><label for="dsb">${esc(m.b.name)}</label><input id="dsb" type="number" min="0" max="900" value="${r.scoreB ?? ''}"></div></div>`;
+      $('dBody').innerHTML = `<div class="two"><div><label for="dsa">${esc(m.a.name)}</label><input id="dsa" type="number" min="0" max="900" value="${r.scoreA == null ? '' : r.scoreA}"></div>
+        <div><label for="dsb">${esc(m.b.name)}</label><input id="dsb" type="number" min="0" max="900" value="${r.scoreB == null ? '' : r.scoreB}"></div></div>`;
     } else {
       // Eine Zeile pro Leg: Sieger 0, Verlierer seine Restpunkte
       const n = m.target * 2 - 1;
@@ -423,7 +425,12 @@ section{margin-bottom:28px}
     if (a === 'schiriset') { const v = $('schp-' + id).value; if (!v) return T.toast('Bitte einen Spieler wählen.', true); document.activeElement.blur(); act('setSchiri', { matchId: id, playerId: v }, 'Schiri gesetzt'); }
     if (a === 'schiriname') { const v = $('schn-' + id).value.trim(); if (!v) return T.toast('Bitte einen Namen eintragen.', true); document.activeElement.blur(); act('setSchiri', { matchId: id, name: v }, 'Schiri gesetzt'); }
     if (a === 'schirichange' && confirm('Schiri entfernen und neu wählen?')) act('setSchiri', { matchId: id }, 'Schiri entfernt – bitte neu wählen');
-    if (a === 'releaseboard' && confirm(`Tablet von Board ${b.dataset.board} freigeben? Das nächste Gerät, das die Board-Seite öffnet, bedient dann das Board.`)) act('releaseBoard', { board: Number(b.dataset.board) }, 'Gerät freigegeben');
+    if (a === 'releaseboard' && confirm(`Tablet von Board ${b.dataset.board} freigeben?\n\nDas Board bekommt einen neuen Code: Das bisherige Gerät und der gedruckte QR-Code für dieses Board funktionieren dann nicht mehr. Den neuen QR-Code zeigt die Board-Kachel (Knopf „QR-Code“) – mit dem neuen Tablet scannen.`)) act('releaseBoard', { board: Number(b.dataset.board) }, 'Gerät freigegeben – neuer QR-Code in der Board-Kachel');
+    if (a === 'qrzoom') {
+      if (e.target.closest('.qrpop')) return; // Klick in den offenen Code (z. B. Adresse markieren) schließt nicht
+      const n = Number(b.dataset.board); qrOpen = qrOpen === n ? null : n;
+      document.querySelectorAll('.qrz').forEach((x) => x.classList.toggle('open', Number(x.dataset.board) === qrOpen));
+    }
     if (a === 'resetlive' && confirm('Scoring dieses Spiels zurücksetzen? OK der Spieler, Los und alle Aufnahmen werden gelöscht.')) act('resetLive', { matchId: id }, 'Scoring zurückgesetzt');
     if (a === 'tiesave') {
       const scores = {}; for (const id of D.tie.next) scores[id] = $('tb-' + id).value === '' ? null : Number($('tb-' + id).value);
@@ -604,10 +611,28 @@ section{margin-bottom:28px}
     $('queue').innerHTML = cands.slice(0, 8).map((m) => T.matchHTML(m, { label: esc(m.label) })).join('') || '<p class="muted">Keine wartenden Spiele.</p>';
   }
 
+  // Ohne gekoppeltes Tablet: QR-Code mit der aktuellen Board-Adresse direkt in der Kachel (Issue #5) –
+  // nach „Gerät freigeben“ hat das Board einen neuen Code, das neue Gerät scannt ihn hier
+  // Keine Links: ein Klick würde die Board-Seite hier öffnen und diesen Rechner als Tablet koppeln.
+  // In der Kachel nur ein QR-Knopf (sonst stehen mehrere Codes nebeneinander und man scannt den falschen);
+  // der Code erscheint beim Drüberfahren mit der Maus bzw. per Antippen (immer nur einer offen).
+  const qrCache = new Map();
+  let qrOpen = null;
+  const QR_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2zm2 2h2v2h-2zm-6 2h2v2h-2zm4 0h2v2h-2zm-2 2h2v2h-2zm4 0h2v2h-2z"/></svg>';
+  function boardQrHTML(b) {
+    const tok = (D.boardTokens || {})[b];
+    if (!tok || !window.qrcode) return '<div class="dim" style="font-size:13px">Kein Tablet gekoppelt</div>';
+    const url = `${D.base}/b/${tok}`;
+    if (!qrCache.has(url)) { const q = qrcode(0, 'M'); q.addData(url); q.make(); qrCache.set(url, q.createImgTag(8, 24)); }
+    return `<div class="bqr" style="font-size:13px">Kein Tablet gekoppelt
+      <span class="qrz${qrOpen === b ? ' open' : ''}" data-act="qrzoom" data-board="${b}" title="QR-Code für das Tablet von Board ${b}">${QR_ICON} QR-Code
+        <span class="qrpop"><b>Board ${b}</b> – mit dem Tablet scannen${qrCache.get(url)}<span class="dim" style="word-break:break-all;user-select:all">${esc(url)}</span></span></span></div>`;
+  }
+
   // Gekoppeltes Tablet je Board (nur ein Gerät darf ein Board bedienen)
   function deviceHTML(b) {
     const lk = (D.boardLocks || {})[b];
-    if (lk == null) return '<div class="dim" style="font-size:13px">Kein Tablet gekoppelt</div>';
+    if (lk == null) return boardQrHTML(b);
     const s = typeof lk === 'number' ? lk : lk.s, ip = typeof lk === 'object' && lk.ip ? ` · IP ${esc(lk.ip)}` : '';
     const t = s < 60 ? `vor ${s} s` : `vor ${Math.round(s / 60)} min`;
     return `<div style="font-size:13px" class="${s > 180 ? 'dim' : ''}">Tablet gekoppelt${ip} · aktiv ${t} <button class="btn small" data-act="releaseboard" data-board="${b}" style="min-height:26px;padding:1px 8px">Gerät freigeben</button></div>`;
@@ -768,7 +793,8 @@ section{margin-bottom:28px}
     const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(f); });
     act('soundUpload', { kind: sndKind, data }).then((r) => T.toast(`Gespeichert als ${r.file}`)).catch(() => {});
   });
-  const DOC_ORDER = ['Turnierleitung', 'Schiri', 'Teilnehmer', 'Installation'];
+  const DOC_ORDER = ['Turnierleitung', 'Schiri', 'Board-Geraete', 'Teilnehmer', 'Installation'];
+  const DOC_LABEL = { 'Board-Geraete': 'Board-Geräte (iPad/Android)' };
   function renderDocs() {
     const list = D.anleitungen || [];
     const key = (f) => f.replace(/^Anleitung-|\.pdf$/g, '');
@@ -776,7 +802,7 @@ section{margin-bottom:28px}
     $('helpLink').classList.toggle('hide', !list.includes('Anleitung-Turnierleitung.pdf'));
     $('docsCard').classList.toggle('hide', !list.length);
     $('docsList').innerHTML = list.slice().sort((a, b) => rank(a) - rank(b))
-      .map((f) => `<a class="btn${key(f) === 'Turnierleitung' ? ' primary' : ''}" href="/anleitung/${esc(f)}" target="_blank">${esc(key(f))}</a>`).join('');
+      .map((f) => `<a class="btn${key(f) === 'Turnierleitung' ? ' primary' : ''}" href="/anleitung/${esc(f)}" target="_blank">${esc(DOC_LABEL[key(f)] || key(f))}</a>`).join('');
   }
   function renderLogo() {
     const l = D.logo || {};
@@ -839,7 +865,7 @@ section{margin-bottom:28px}
   }
   T.api('/api/admin/state').then(() => start()).catch((e) => (e.status === 401 ? showLogin() : T.toast(e.message, true)));
   setInterval(() => D && view === 'ov' && renderOverview(), 30000);
-}
+})();
 </script>
 </body>
 </html>

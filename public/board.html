@@ -8,12 +8,52 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1f2124">
 <title>Board</title>
+<script>
+// Fehleranzeige für ältere Tablets – absichtlich ES3 (var/function), damit sie auch dort läuft, wo der Rest
+// der Seite nicht startet: zeigt JS-Fehler statt „Lädt …“ an und meldet sie an den Server (/api/clientlog)
+(function () {
+  var shown = 0;
+  window.bdiag = 'Skripte laden'; // letzter erreichter Schritt beim Start (für die Meldung nach 15 s)
+  function send(msg) {
+    try {
+      var x = new XMLHttpRequest(); x.open('POST', '/api/clientlog', true); x.setRequestHeader('Content-Type', 'text/plain');
+      x.send(JSON.stringify({ page: location.pathname.replace(/\/b\/.*/, '/b/…'), msg: msg, ua: navigator.userAgent }));
+    } catch (e) { /* egal */ }
+  }
+  function show(msg) {
+    var m = document.getElementById('main');
+    if (!m || shown++ > 3) return;
+    if (shown === 1) m.innerHTML = '';
+    var d = document.createElement('div');
+    d.style.cssText = 'margin:16px;padding:12px;border:2px solid #d8261d;border-radius:8px;background:#2a1414;color:#f4f4f0;font:14px/1.4 sans-serif;word-break:break-word';
+    d.appendChild(document.createTextNode('Fehler auf diesem Gerät: ' + msg));
+    var u = document.createElement('div'); u.style.cssText = 'margin-top:8px;color:#aaa;font-size:12px';
+    u.appendChild(document.createTextNode('Bitte ein Foto davon an die Technik. Gerät: ' + navigator.userAgent));
+    d.appendChild(u); m.appendChild(d);
+  }
+  // Für die Seite: abgefangene Fehler melden (anzeigen nur, solange noch „Lädt …“ dasteht)
+  window.bfehler = function (t) {
+    send(t);
+    var m = document.getElementById('main');
+    if (m && m.innerHTML.indexOf('Lädt') >= 0) show(t);
+  };
+  window.onerror = function (msg, src, line, col) {
+    var t = msg + ' (' + String(src || '').replace(/^.*\//, '') + ':' + line + (col ? ':' + col : '') + ')';
+    send(t); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { show(t); }); else show(t);
+  };
+  // Läuft kein Fehler auf, steht aber nach 15 s noch „Lädt …“: auch melden (z. B. keine Verbindung)
+  setTimeout(function () {
+    var m = document.getElementById('main');
+    if (m && m.innerHTML.indexOf('Lädt') >= 0 && !shown) { var t = 'Seite lädt nach 15 s immer noch (Schritt: ' + window.bdiag + ', T=' + (typeof window.T) + ', Scoring=' + (typeof window.Scoring) + ', fetch=' + (typeof window.fetch) + ', EventSource=' + (typeof window.EventSource) + ')'; send(t); show(t); }
+  }, 15000);
+})();
+</script>
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/static/img/favicon_180.png">
 <link rel="stylesheet" href="/static/css/app.css">
 <style>
 html,body{height:100%;overscroll-behavior:none}
-body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--steel3);border-bottom:4px solid var(--blue)}
 .bar .bn{font-family:Redwing,sans-serif;font-size:26px;line-height:1}
@@ -25,13 +65,13 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* Seiten dürfen scrollen, wenn sie nicht passen (z. B. Einstellungen freies Spiel); das Scoring passt immer genau */
 main{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .center{flex:1;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;align-items:center;text-align:center;padding:20px;gap:14px}
-.big{font-family:Redwing,sans-serif;font-size:clamp(40px,11vw,88px);line-height:1}
+.big{font-family:Redwing,sans-serif;font-size:88px;font-size:clamp(40px,11vw,88px);line-height:1}
 .hint{color:var(--mute);font-size:18px;max-width:30em}
 
 /* Begrüßung */
 .greet{flex:1;display:flex;flex-direction:column;gap:14px;padding:16px;justify-content:center;justify-content:safe center}
 .pcard{background:var(--steel2);border:3px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
-.pcard .nm{font-family:Redwing,sans-serif;font-size:clamp(30px,7vw,52px);line-height:1.05}
+.pcard .nm{font-family:Redwing,sans-serif;font-size:52px;font-size:clamp(30px,7vw,52px);line-height:1.05}
 .pcard.ok{border-color:var(--win)}
 .pcard.hl{border-color:var(--warn);background:#3d3420}
 .okbtn{font:inherit;font-size:22px;font-weight:700;min-height:64px;min-width:60%;border-radius:8px;border:2px solid var(--line);background:var(--steel3);color:var(--ink)}
@@ -51,8 +91,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto;-web
 .pl .nm{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl .nm::before{content:'';display:inline-block;width:0;height:0;margin-right:6px;vertical-align:middle}
 .pl.act .nm::before{border:7px solid transparent;border-left:10px solid #fff;border-right:0}
-.pl .rest{font-family:Redwing,sans-serif;font-size:clamp(56px,17vw,120px);line-height:1;margin-top:4px}
-.pl .sub2{display:flex;justify-content:space-between;font-size:13px;color:#cfd3da}
+.pl .rest{font-family:Redwing,sans-serif;font-size:120px;font-size:clamp(56px,17vw,120px);line-height:1;margin-top:4px}
+.pl .sub2{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:13px;color:#cfd3da}
 .pl.bust .rest{color:#ffb4ad}
 .legs{display:flex;justify-content:center;gap:28px;background:var(--plate);color:#2a2c2f;font-weight:700;font-size:18px;padding:3px 0}
 .legs span{min-width:2ch;text-align:center}
@@ -64,14 +104,14 @@ main{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto;-web
 .darts{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#2f3236;font-size:18px;min-height:40px;gap:10px}
 .darts .co{color:#8fe3ad;font-weight:700;font-size:16px;text-align:right}
 .mods{display:grid;grid-template-columns:1fr 1fr}
-.mods .k{min-height:clamp(64px,9dvh,110px);font-size:clamp(22px,5.5vw,34px)}
+.mods .k{min-height:110px;min-height:clamp(64px,9dvh,110px);font-size:34px;font-size:clamp(22px,5.5vw,34px)}
 .keys{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:1fr;min-height:0}
-.k{font:inherit;font-size:clamp(20px,5.5vw,34px);font-weight:700;background:#a6a8a5;color:#1a1b1d;border:1px solid #1a1b1d;border-radius:0;min-height:44px;padding:0}
+.k{font:inherit;font-size:34px;font-size:clamp(20px,5.5vw,34px);font-weight:700;background:#a6a8a5;color:#1a1b1d;border:1px solid #1a1b1d;border-radius:0;min-height:44px;padding:0}
 .k:active,.k.flash{filter:brightness(1.35)}
-.k.mod{font-size:clamp(18px,4.5vw,26px);background:#9c9e9b}
+.k.mod{font-size:26px;font-size:clamp(18px,4.5vw,26px);background:#9c9e9b}
 .k.mod[aria-pressed=true]{background:var(--blue);color:#fff}
 .k.clr{background:var(--bad);color:#fff}
-.k.help{background:#0c1a5c;color:#fff;font-size:clamp(16px,4vw,24px)}
+.k.help{background:#0c1a5c;color:#fff;font-size:24px;font-size:clamp(16px,4vw,24px)}
 .k.okk{background:var(--win);color:#fff}
 .k:disabled{opacity:.45}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;background:var(--steel3);font-size:14px;color:var(--mute)}
@@ -80,8 +120,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto;-web
 .foot button{font:inherit;font-size:13px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:4px;padding:6px 8px}
 
 /* Overlay / Dialog */
-.ov{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
-.dlg{background:var(--steel2);border:2px solid var(--blue);border-radius:10px;padding:20px;width:100%;max-width:520px;max-height:92dvh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.ov{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.dlg{background:var(--steel2);border:2px solid var(--blue);border-radius:10px;padding:20px;width:100%;max-width:520px;max-height:92vh;max-height:92dvh;overflow:auto;display:flex;flex-direction:column;gap:12px}
 .dlg h2{margin:0}
 .dlg .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dlg .btn{min-height:56px;font-size:19px}
@@ -98,7 +138,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto;-web
 .legrows .h{font-size:15px;color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .legsum{font-weight:700;margin:0}
 .legsum.err{color:#ffb4ad}
-.win{font-family:Redwing,sans-serif;font-size:clamp(34px,8vw,56px);line-height:1.05;text-align:center}
+.win{font-family:Redwing,sans-serif;font-size:56px;font-size:clamp(34px,8vw,56px);line-height:1.05;text-align:center}
 .help-list{margin:0;padding-left:20px;line-height:1.5}
 .next{display:grid;gap:6px;width:100%;max-width:420px}
 .next div{background:var(--steel2);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:17px}
@@ -112,7 +152,7 @@ body.free .bar{background:#5c3300;border-bottom-color:#ff9a1f}
 body.free .pl.act{background:#8a4b00;border-bottom-color:#ff9a1f}
 body.free .k.mod[aria-pressed=true]{background:#ff9a1f;color:#1a1b1d}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
-.seg button{font:inherit;font-size:clamp(14px,3.8vw,20px);padding:0 4px;font-weight:700;min-height:48px;border-radius:6px;border:2px solid var(--line);background:var(--steel3);color:var(--ink)}
+.seg button{font:inherit;font-size:20px;font-size:clamp(14px,3.8vw,20px);padding:0 4px;font-weight:700;min-height:48px;border-radius:6px;border:2px solid var(--line);background:var(--steel3);color:var(--ink)}
 .seg button[aria-pressed=true]{background:#ff9a1f;border-color:#ff9a1f;color:#1a1b1d}
 .fset{flex:1 0 auto;display:flex;flex-direction:column;gap:8px;padding:14px 16px 24px;max-width:620px;width:100%;margin:0 auto;justify-content:center;justify-content:safe center}
 .fset label{margin:6px 0 0}
@@ -133,7 +173,7 @@ video.wach{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bot
 <script src="/static/js/scoring.js"></script>
 <script src="/static/js/ton.js"></script>
 <script>
-{
+(function () {
   const S = window.Scoring;
   const esc = T.esc;
   const $ = (id) => document.getElementById(id);
@@ -146,6 +186,19 @@ video.wach{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bot
     try { let d = localStorage.getItem('steeldart-geraet'); if (!d) { d = rnd(); localStorage.setItem('steeldart-geraet', d); } return d; } catch { return rnd(); }
   })();
   const main = $('main');
+  // Kopfzeile robust ansprechen: fehlt ein Element (iPad Safari 16 meldete das), nicht abbrechen, sondern einmal melden
+  let missingSent = false;
+  const el = (id) => {
+    const e = $(id);
+    if (!e && !missingSent) {
+      missingSent = true;
+      const bar = document.querySelector('.bar');
+      try { window.bfehler('Element #' + id + ' fehlt (Kopfzeile: ' + (bar ? bar.outerHTML.slice(0, 300) : 'keine') + ')'); } catch { /* egal */ }
+    }
+    return e;
+  };
+  const setText = (id, t) => { const e = el(id); if (e) e.textContent = t; };
+  const setClass = (id, c, on) => { const e = el(id); if (e) e.classList.toggle(c, on); };
 
   let D = null;          // letzte Daten vom Server
   let M = null;          // aktuelles Spiel: {id, info, live}  (live = Serverstand + noch nicht bestätigte Eingaben)
@@ -173,26 +226,31 @@ video.wach{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bot
   // ---------- Display wach halten (ohne HTTPS kein Wake-Lock) ----------
   const wake = () => {
     if (navigator.wakeLock && window.isSecureContext) navigator.wakeLock.request('screen').catch(() => {});
-    const v = $('wach'); if (v.paused) v.play().catch(() => {});
+    const v = $('wach'); if (v && v.paused) v.play().catch(() => {});
   };
-  document.addEventListener('pointerdown', wake, { passive: true });
+  // touchstart zusätzlich: Safari < 13 (iPadOS 12) kennt keine Pointer-Events
+  ['pointerdown', 'touchstart'].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
   // ---------- Daten ----------
+  window.bdiag = 'Anfrage an Server';
   const reload = TRAINING ? () => {} : T.live(`/api/board/${token}?device=${encodeURIComponent(DEVICE)}`, onData, (e) => {
-    if (e.status === 404) main.innerHTML = '<div class="center"><div class="big">?</div><p class="hint">Unbekannter Board-Code. Bitte den QR-Code dieses Boards von der Turnierleitung neu scannen.</p></div>';
+    // Fehler ohne HTTP-Status: Netz weg oder Fehler beim Anzeigen → melden (Box nur, solange noch „Lädt …“)
+    if (!e || !e.status) { try { window.bfehler('Fehler beim Laden/Anzeigen (Schritt: ' + window.bdiag + '): ' + String(e && e.message ? e.message + ' | ' + (e.stack || '') : e).slice(0, 500)); } catch { /* egal */ } }
+    if (e && e.status === 404) main.innerHTML = '<div class="center"><div class="big">?</div><p class="hint">Unbekannter Board-Code. Bitte den QR-Code dieses Boards von der Turnierleitung neu scannen.</p></div>';
     else setOnline(false);
   });
   if (TRAINING) {
     D = { board: null, name: 'Training', phase: 'setup', match: null, next: [], lock: { mine: true } };
-    $('bn').textContent = 'Training'; document.title = 'Training · Steeldart'; $('dot').classList.add('hide');
+    setText('bn', 'Training'); document.title = 'Training · Steeldart'; setClass('dot', 'hide', true);
     setTimeout(draw, 0);
   }
 
   function onData(d) {
+    window.bdiag = 'Daten da, zeichnen';
     setOnline(true);
     D = d;
-    $('bn').textContent = 'Board ' + d.board;
+    setText('bn', 'Board ' + d.board);
     document.title = 'Board ' + d.board;
     if (F) return draw();
     const m = d.match;
@@ -204,8 +262,8 @@ video.wach{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bot
   }
 
   function setOnline(on) {
-    $('dot').classList.toggle('off', !on);
-    $('offline').classList.toggle('hide', on || !queue.length);
+    setClass('dot', 'off', !on);
+    setClass('offline', 'hide', on || !queue.length);
   }
 
   async function post(body) {
@@ -255,14 +313,18 @@ video.wach{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bot
   // ---------- Bildschirme ----------
   function draw() {
     if (!D) return;
+    drawMain();
+    window.bdiag = 'gezeichnet';
+  }
+  function drawMain() {
     document.body.classList.toggle('free', !!F);
-    const fb = $('freebar');
+    const fb = el('freebar') || document.createElement('div');
     if (F) {
       const w = D.match;
       fb.className = 'freebar' + (w ? ' wait' : '') + (TRAINING ? ' hide' : '');
       fb.innerHTML = w ? `<span>Turnierspiel wartet: ${esc(w.a.name)} – ${esc(w.b.name)}</span><button data-k="freeexit">Zurück zum Turnier</button>`
         : '<span>FREIES SPIEL – zählt nicht fürs Turnier</span><button data-k="freeexit">Zurück zum Turnier</button>';
-      $('lbl').textContent = `${TRAINING ? '' : 'Freies Spiel · '}${F.start} ${S.OUT[F.out || 'double'].label} · ${F.target === 1 ? '1 Leg' : `Best of ${F.target * 2 - 1}`}`;
+      setText('lbl', `${TRAINING ? '' : 'Freies Spiel · '}${F.start} ${S.OUT[F.out || 'double'].label} · ${F.target === 1 ? '1 Leg' : `Best of ${F.target * 2 - 1}`}`);
       if (F.setup) return drawFreeSetup();
       if (!F.live.starter || intro) return drawGreet(freeMatch());
       return drawScore(freeMatch());
@@ -270,7 +332,7 @@ video.wach{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bot
     fb.className = 'freebar hide';
     if (D.lock && !D.lock.mine) return drawLocked();
     const m = D.match;
-    $('lbl').textContent = m ? `${m.label} · ${m.kind === 'shootout' ? 'Shootout 5 × 3 Pfeile' : `501 Double-Out · Best of ${m.target * 2 - 1}`}` : D.name;
+    setText('lbl', m ? `${m.label} · ${m.kind === 'shootout' ? 'Shootout 5 × 3 Pfeile' : `501 Double-Out · Best of ${m.target * 2 - 1}`}` : D.name);
     if (Date.now() < thanksUntil) { setTimeout(draw, thanksUntil - Date.now() + 20); return drawThanks(); }
     if (!m) return drawWaiting();
     if (sentFor === m.id) return drawThanks();
@@ -295,7 +357,7 @@ video.wach{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bot
     main.innerHTML = `<div class="center"><div class="big" style="font-size:44px">Board ${D.board}</div>
       <p class="hint"><b>Dieses Board wird schon von einem anderen Gerät bedient.</b><br>Damit nur ein Schiri tippt, kann hier nichts eingegeben werden.</p>
       ${D.lock.stale ? '<button class="wide" data-k="claim">Dieses Gerät übernehmen</button><p class="muted" style="margin:0">Das andere Gerät war einige Minuten nicht aktiv.</p>'
-        : '<p class="muted">Ist das andere Gerät ausgefallen? Die Turnierleitung kann es im Admin freigeben (Board-Kachel → „Gerät freigeben“). Nach 3 Minuten ohne Aktivität kann man es auch hier übernehmen.</p>'}
+        : '<p class="muted">Ist das andere Gerät ausgefallen? Die Turnierleitung kann es im Admin freigeben (Board-Kachel → „Gerät freigeben“) und zeigt dir dann den neuen QR-Code für dieses Board. Nach 3 Minuten ohne Aktivität kann man es auch hier übernehmen.</p>'}
       <button class="btn" data-k="free" style="margin-top:12px;border-color:#ff9a1f;color:#ffc27a">Freies Spiel (außerhalb des Turniers)</button></div>`;
   }
 
@@ -369,7 +431,7 @@ video.wach{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bot
   const callerOn = () => { try { return localStorage.getItem(CKEY) === '1'; } catch { return false; } };
   const callerBtn = () => `<button data-k="caller" class="${callerOn() ? 'on' : ''}" title="Nach jeder Aufnahme die Punktzahl ansagen (leise)">${callerOn() ? '🔊 Ansage an' : '🔈 Ansage'}</button>`;
   // nach einem Neuladen braucht der Browser wieder einen Tipp, bevor er sprechen darf
-  document.addEventListener('pointerdown', () => { if (callerOn() && window.Ton) Ton.unlock(); }, { capture: true });
+  ['pointerdown', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { if (callerOn() && window.Ton) Ton.unlock(); }, { capture: true, passive: true }));
   // Nur die Punktzahl der Aufnahme, sonst nichts (keine Namen, kein Rest); beim Überwerfen „Überworfen“, im Shootout die Summe
   function callerSay(darts) {
     if (!callerOn() || !window.Ton) return;
@@ -409,7 +471,7 @@ video.wach{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bot
         const bust = act && c.v && c.v.bust;
         big = act && c.v && !c.v.bust ? c.v.restAfter : r.rest[who];
         const lv = r.lastVisit[who];
-        sub = `<span>Avg ${(who === 'a' ? r.avgA : r.avgB).toFixed(2)}</span><span>${lv ? 'letzte ' + (lv.bust ? 'Bust' : lv.score) : ''}</span>`;
+        sub = `<span>Avg ${(who === 'a' ? r.avgA : r.avgB).toFixed(2)} · ${r.legVisits[who]} Aufn.</span><span>${lv ? 'letzte ' + (lv.bust ? 'Bust' : lv.score) : ''}</span>`;
         return `<div class="pl ${act ? 'act' : ''} ${bust ? 'bust' : ''}"><div class="nm">${esc(p.name)}</div><div class="rest">${big}</div><div class="sub2">${sub}</div></div>`;
       }
       return `<div class="pl ${act ? 'act' : ''}"><div class="nm">${esc(p.name)}</div><div class="rest">${big}</div><div class="sub2">${sub}</div></div>`;
@@ -683,7 +745,7 @@ video.wach{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bot
     enqueue({ op: 'undo' });
     draw();
   }
-}
+})();
 </script>
 </body>
 </html>

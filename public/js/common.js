@@ -1,6 +1,8 @@
 'use strict';
 window.T = (() => {
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Kein ?? / ?. in Browser-Code: ältere iPads (Safari < 13.4) brechen sonst mit Syntaxfehler ab
+  const nz = (v, d) => (v === null || v === undefined ? d : v);
+  const esc = (v) => String(nz(v, '')).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // Logo nicht geladen (z. B. Server gerade neu gestartet)? Alle 10 s neu versuchen – Beamer laufen stundenlang ohne Neuladen
   const isLogo = (img) => img && img.tagName === 'IMG' && /^\/logo(\?|$)/.test(img.getAttribute('src') || '');
@@ -192,7 +194,7 @@ window.T = (() => {
     const cut = champSize || 32;
     const head = `<tr><th class="n">#</th><th>Name</th><th class="n">Sp</th><th class="n">Siege</th><th class="n">Legs</th><th class="n">±Leg</th><th class="n hide-sm">±Score</th></tr>`;
     const body = rows.slice(o.from || 0, o.to || rows.length).map((r) => `<tr class="${r.rank === cut ? 'cut' : ''}" data-pid="${esc(r.id)}">
-      <td class="n">${r.rank ?? '–'}</td><td>${esc(r.name)}${r.sub ? ' <span class="pill">Ersatz</span>' : ''}${r.tie ? ' <span class="pill warn">Stechen</span>' : ''}</td>
+      <td class="n">${nz(r.rank, '–')}</td><td>${esc(r.name)}${r.sub ? ' <span class="pill">Ersatz</span>' : ''}${r.tie ? ' <span class="pill warn">Stechen</span>' : ''}</td>
       <td class="n">${r.played}</td><td class="n">${r.wins}</td><td class="n">${r.legsFor}:${r.legsAgainst}</td>
       <td class="n">${r.legDiff > 0 ? '+' : ''}${r.legDiff}</td><td class="n hide-sm">${r.scoreDiff > 0 ? '+' : ''}${r.scoreDiff}</td></tr>`).join('');
     return `<table>${head}${body}</table>`;
@@ -311,14 +313,23 @@ window.T = (() => {
       const val = (who) => {
         const base = shoot ? (who === 'a' ? L.scoreA : L.scoreB) : (who === 'a' ? L.restA : L.restB);
         if (!pv || pd.who !== who) return base;
-        if (pd.confirmed) return shoot ? pv.total ?? base : pv.restAfter ?? base;
+        if (pd.confirmed) return shoot ? nz(pv.total, base) : nz(pv.restAfter, base);
         return shoot ? base + pv.score : pv.bust ? base : pv.restAfter;
       };
       // Spiel-Average (3 Pfeile) klein rechts neben dem Namen
-      const avg = (who) => { const v = who === 'a' ? L.avgA : L.avgB; return `<span class="av">Ø ${v == null ? '–' : v.toFixed(1).replace('.', ',')}</span>`; };
+      // dazu die letzte Aufnahme des Spielers (Issue #9): „zuletzt 60“ bzw. „zuletzt Bust“
+      const avg = (who) => {
+        const v = who === 'a' ? L.avgA : L.avgB, lv = L.last ? L.last[who] : null, ld = L.lastDarts ? L.lastDarts[who] : null;
+        // einzelne Pfeile nur am Infoscreen sichtbar (.lvd), auf dem Handy ist die Spalte zu schmal
+        const darts = ld && ld.length ? `<span class="lvd">: ${esc(ld.map(dartLabel).join(' - '))}</span>` : '';
+        const last = lv == null ? '' : `<span class="lv${lv === 'Bust' ? ' bust' : lv >= 100 ? ' hi' : ''}">zuletzt <b>${esc(lv)}</b>${darts}</span>`;
+        // Aufnahmen im laufenden Leg (Shootout: insgesamt)
+        const nv = L.visits ? L.visits[who] : 0, cnt = nv ? `<span class="lva"> · ${nv} Aufn.</span>` : '';
+        return `<span class="av">Ø ${v == null ? '–' : v.toFixed(1).replace('.', ',')}${cnt}${last}</span>`;
+      };
       // Spielende: Sieger aus dem Legstand bzw. den Shootout-Summen
       const winner = L.done ? (shoot ? (L.scoreA > L.scoreB ? 'a' : 'b') : (L.legsA > L.legsB ? 'a' : 'b')) : null;
-      const row = (p, who) => `<div class="tr ${L.toThrow === who ? 'act' : ''} ${winner === who ? 'win' : ''}"><span class="rs">${val(who) ?? ''}</span><span class="nm">${name2(p.name)}</span>${avg(who)}</div>`;
+      const row = (p, who) => `<div class="tr ${L.toThrow === who ? 'act' : ''} ${winner === who ? 'win' : ''}"><span class="rs">${nz(val(who), '')}</span><span class="nm">${name2(p.name)}</span>${avg(who)}</div>`;
       rows = row(A, 'a') + row(B, 'b');
       if (!L.starter) meta = L.ok.a && L.ok.b ? 'Wird ausgelost …' : 'Begrüßung am Board';
       else if (L.done) meta = `<span class="wn">${esc((winner === 'a' ? A : B).name)} gewinnt ${(() => { const [x, y] = shoot ? [L.scoreA, L.scoreB] : [L.legsA, L.legsB]; return winner === 'a' ? `${x} : ${y}` : `${y} : ${x}`; })()}</span>`;

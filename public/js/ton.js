@@ -10,7 +10,7 @@ window.Ton = (() => {
 
   function ac() {
     if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state === 'suspended' && ctx.resume) { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); } // altes webkitAudioContext: evtl. ohne Promise
     return ctx;
   }
   function unlock() {
@@ -82,7 +82,7 @@ window.Ton = (() => {
     // natürlich klingende Stimmen bevorzugen (Edge „Natural“, Google, macOS „Anna“/„Helena“)
     return vs.find((v) => /natural|online/i.test(v.name)) || vs.find((v) => /google/i.test(v.name)) || vs.find((v) => /anna|helena|katja|petra|markus/i.test(v.name)) || vs[0] || null;
   }
-  if (window.speechSynthesis) { voice = pickVoice(); speechSynthesis.addEventListener?.('voiceschanged', () => { voice = pickVoice(); }); }
+  if (window.speechSynthesis) { voice = pickVoice(); if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => { voice = pickVoice(); }); }
 
   function nextSpeak() {
     if (speaking || !speakQ.length || !window.speechSynthesis) return;
@@ -92,7 +92,7 @@ window.Ton = (() => {
     const go = () => {
       const u = new SpeechSynthesisUtterance(it.raw ? it.text : speakable(it.text));
       u.lang = 'de-DE'; if (voice) u.voice = voice;
-      u.rate = it.rate || 1; u.volume = it.volume ?? 1;
+      u.rate = it.rate || 1; u.volume = it.volume === undefined || it.volume === null ? 1 : it.volume;
       u.onend = done; u.onerror = done;
       speechSynthesis.speak(u);
     };

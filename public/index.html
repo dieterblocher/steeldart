@@ -62,7 +62,7 @@
 <script src="/static/js/common.js"></script>
 <script src="/static/js/scoring.js"></script>
 <script>
-{
+(function () {
   const $ = (id) => document.getElementById(id);
   let data = null, view = 'live';
   const phases = { setup: 'Anmeldung & Check-in', group: 'Vorrunde läuft', finals: 'Finalrunden laufen', done: 'Turnier beendet' };
@@ -126,7 +126,7 @@
   window.addEventListener('pfeil', () => { if (lastData) renderBoards(); });
   window.addEventListener('wurf', () => { if (lastData) renderBoards(); });
   T.live('/api/state', render, () => { $('phase').textContent = 'Keine Verbindung – versuche erneut …'; });
-}
+})();
 </script>
 </body>
 </html>

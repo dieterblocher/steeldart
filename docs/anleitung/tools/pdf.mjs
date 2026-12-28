@@ -6,7 +6,7 @@
 import { connect } from './cdp.mjs';
 import fs from 'fs';
 
-const DOCS = { teilnehmer: 'Anleitung-Teilnehmer', schiri: 'Anleitung-Schiri', turnierleitung: 'Anleitung-Turnierleitung', installation: 'Anleitung-Installation' };
+const DOCS = { teilnehmer: 'Anleitung-Teilnehmer', schiri: 'Anleitung-Schiri', turnierleitung: 'Anleitung-Turnierleitung', installation: 'Anleitung-Installation', geraete: 'Anleitung-Board-Geraete' };
 const here = new URL('..', import.meta.url).pathname;             // docs/anleitung/ in diesem Prozess
 const repo = new URL('../../..', import.meta.url).pathname;
 const hostDir = (process.env.HOST_DIR || repo).replace(/\/$/, '') + '/docs/anleitung/';

@@ -97,11 +97,12 @@
       <li>Display auf <b>nie ausschalten</b> (iPad: Anzeige &amp; Helligkeit → Automatische Sperre „Nie“), Ladekabel anschließen, Benachrichtigungen aus.</li>
       <li>Empfehlung: <b>Geführter Zugriff</b> (iPad) bzw. <b>App-Fixierung</b> (Android), damit niemand aus Versehen die Seite verlässt.</li>
     </ol>
+    <p><b>Ausführlich</b> mit allen Einstellungen für iPad und Android, Gerätetausch und Fehlersuche: eigene Anleitung <b>„Board-Geräte einrichten“</b> (Admin → Einstellungen → Anleitungen).</p>
   </div>
-  <figure><img src="img/qr-seite.png" alt="" style="max-height:120mm"><figcaption>Druckvorlage /qr – ein Blatt je Board</figcaption></figure>
+  <figure><img src="img/qr-seite.png" alt="" style="max-height:120mm"><figcaption>Druckvorlage /qr – oben Board oder Zuschauer wählen, gedruckt wird die Auswahl</figcaption></figure>
 </div>
 <div class="box"><b>Ein Gerät pro Board</b>
-<p>Das <b>erste</b> Gerät, das eine Board-Seite öffnet, ist mit dem Board gekoppelt. Jedes andere Gerät sieht nur „Dieses Board wird schon von einem anderen Gerät bedient“ und kann nichts eintippen. So kann niemand mit dem Handy dazwischentippen. Im Reiter <b>Spielbetrieb</b> zeigt jede Board-Kachel „Tablet gekoppelt · IP … · aktiv vor …“. Wird ein Tablet getauscht: <span class="k">Gerät freigeben</span> (Abschnitt 7).</p></div>
+<p>Das <b>erste</b> Gerät, das eine Board-Seite öffnet, ist mit dem Board gekoppelt. Jedes andere Gerät sieht nur „Dieses Board wird schon von einem anderen Gerät bedient“ und kann nichts eintippen. So kann niemand mit dem Handy dazwischentippen. Im Reiter <b>Spielbetrieb</b> zeigt jede Board-Kachel „Tablet gekoppelt · IP … · aktiv vor …“. Wird ein Tablet getauscht: <span class="k">Gerät freigeben</span> (Abschnitt 7) – das Board bekommt dabei einen neuen Code. Ist kein Tablet gekoppelt, zeigt die Board-Kachel den Knopf <span class="k">QR-Code</span>: drüberfahren oder antippen, dann erscheint der Code zum Scannen.</p></div>
 <div class="side">
   <figure><img src="img/tablet-gesperrt.png" alt=""><figcaption>Ein zweites Gerät öffnet Board 1</figcaption></figure>
   <div>
@@ -180,7 +181,8 @@
       <tr><td>Namen</td><td>Die beiden Spieler</td></tr>
       <tr><td>Grauer Kasten</td><td>Stand am Tablet: „Begrüßung: A ✓ · B …“ (wer „OK, bin da“ getippt hat), dann der Live-Stand „101 : 367 · Legs 0:0 · ▶ … wirft · letzte 123 / 26“, am Ende „Spiel aus – Bestätigung am Tablet: A ✓ · B …“</td></tr>
       <tr><td>Schiri: … <span class="k">ändern</span></td><td>Eingeteilter Schiri, änderbar</td></tr>
-      <tr><td>Tablet gekoppelt · IP · aktiv vor 2 s</td><td>Welches Gerät das Board bedient und wann es sich zuletzt gemeldet hat. <span class="k">Gerät freigeben</span> löst die Kopplung (Tablet-Tausch)</td></tr>
+      <tr><td>Kein Tablet gekoppelt · <span class="k">QR-Code</span></td><td>Noch kein Gerät an diesem Board (oder gerade freigegeben). Drüberfahren mit der Maus bzw. antippen zeigt den QR-Code zum Scannen mit dem Tablet – immer nur einen, damit niemand den falschen scannt</td></tr>
+      <tr><td>Tablet gekoppelt · IP · aktiv vor 2 s</td><td>Welches Gerät das Board bedient und wann es sich zuletzt gemeldet hat. <span class="k">Gerät freigeben</span> löst die Kopplung (Tablet-Tausch) und gibt dem Board einen <b>neuen Code</b>: Das alte Gerät und der gedruckte QR-Code dieses Boards gelten nicht mehr, den neuen QR-Code zeigt die Kachel über den Knopf <span class="k">QR-Code</span></td></tr>
       <tr><td><span class="k blue">Ergebnis</span></td><td>Ergebnis von Hand eintragen (Abschnitt 9)</td></tr>
       <tr><td><span class="k">Zurückziehen</span></td><td>Aufruf zurücknehmen – das Spiel wird wieder offen, das Board frei</td></tr>
       <tr><td><span class="k red">Scoring zurücksetzen</span></td><td>Erscheint, sobald das Los gezogen ist. Löscht „OK“ der Spieler, Los und alle Aufnahmen dieses Spiels – es beginnt wieder mit der Begrüßung</td></tr>
@@ -325,9 +327,12 @@
       <li><b>Champions Finale</b>: automatisch (32 ab 40 Spielern, sonst 16) oder fest – nur bis die Finalrunden erzeugt sind.</li>
       <li><b>Infoscreen nach Turnierende</b>: Sekunden je Ansicht (Siegertreppchen, Bäume).</li>
       <li><b>Öffentliche Adresse</b> – steckt in den QR-Codes der Boards und Zuschauer.</li>
+      <li><b>Logo</b> – eigenes Logo hochladen (PNG, JPG, WebP, SVG) oder <span class="k">Standardlogo</span>. Erscheint sofort auf allen Seiten und QR-Blättern.</li>
     </ul>
+    <h4>Anleitungen (PDF)</h4>
+    <p>Alle Anleitungen zum Öffnen, Drucken oder Weitergeben – Turnierleitung, Schiri, Board-Geräte, Teilnehmer, Installation. Die für die Turnierleitung gibt es auch oben in der Kopfzeile über <span class="k">Anleitung</span>.</p>
     <h4>QR-Codes für die Boards</h4>
-    <p><span class="k blue">QR-Codes anzeigen</span> öffnet die Druckvorlage. <span class="k red">Codes neu erzeugen</span> (nur Admin) macht alle gedruckten Board-Codes ungültig – nur nötig, wenn ein Board-Code in falsche Hände geraten ist.</p>
+    <p><span class="k blue">QR-Codes anzeigen</span> öffnet die Druckvorlage. Oben wählt man <b>Alle</b>, ein <b>Board</b> oder <b>Zuschauer</b> – gedruckt wird die Auswahl, z. B. nach einem Tablet-Tausch nur das neue Blatt. Die Seite aktualisiert sich selbst, wenn ein Board einen neuen Code bekommt. <span class="k red">Codes neu erzeugen</span> (nur Admin) macht alle gedruckten Board-Codes ungültig – nur nötig, wenn ein Board-Code in falsche Hände geraten ist.</p>
     <h4>Sicherung</h4>
     <p><span class="k">Sicherung herunterladen</span> speichert den kompletten Stand als Datei. Der Server legt zusätzlich alle 5 Minuten selbst eine Kopie an. <b>Sicherung einspielen</b> (nur Admin) stellt eine Datei wieder her.</p>
     <h4>Zurücksetzen (nur Admin)</h4>
@@ -349,7 +354,7 @@
   <tr><td>Falscher Anwurf, falsche Spieler am Tablet, Durcheinander beim Scoring</td><td>Board-Kachel → <span class="k red">Scoring zurücksetzen</span>. Das Spiel beginnt wieder mit „OK, bin da“.</td></tr>
   <tr><td>Schiri hat sich vertippt</td><td>Am Tablet: „Rückgängig“ nimmt Aufnahmen zurück, solange das Spiel läuft. Danach: Ergebnis im Reiter Vorrunde/Finalrunden <span class="k blue">Ändern</span>.</td></tr>
   <tr><td>Spieler sind mit dem Ergebnis nicht einverstanden</td><td>Vor der Bestätigung am Tablet korrigieren lassen. Danach ändert die Turnierleitung das Ergebnis (Dialog mit Resten pro Leg).</td></tr>
-  <tr><td>Tablet fällt aus</td><td>Board-Kachel → <span class="k">Gerät freigeben</span>, dann Ersatzgerät (Handy reicht) mit dem Board-QR-Code öffnen. Der Spielstand liegt auf dem Server – es geht an derselben Stelle weiter. Ohne Freigabe kann ein anderes Gerät erst nach 3 Minuten Inaktivität „übernehmen“.</td></tr>
+  <tr><td>Tablet fällt aus</td><td>Board-Kachel → <span class="k">Gerät freigeben</span>, dann mit dem Ersatzgerät (Handy reicht) den <b>neuen QR-Code</b> scannen (Board-Kachel → Knopf <span class="k">QR-Code</span>). Der Spielstand liegt auf dem Server – es geht an derselben Stelle weiter. Ohne Freigabe kann ein anderes Gerät erst nach 3 Minuten Inaktivität „übernehmen“.</td></tr>
   <tr><td>Tablet zeigt roten Balken „Keine Verbindung“</td><td>WLAN prüfen. Die Eingaben werden nachgereicht, sobald die Verbindung wieder da ist – die Seite solange nicht neu laden.</td></tr>
   <tr><td>Board fällt aus</td><td>Erst das Spiel dort <span class="k">Zurückziehen</span>, dann (Admin) in den Einstellungen die Zahl der Boards herabsetzen. Sonst hängt das Spiel am weggefallenen Board.</td></tr>
   <tr><td>Automatik ruft ungünstig auf</td><td>Einstellungen → „automatisch aufrufen“ aus, dann je Board von Hand <span class="k">Aufrufen</span>.</td></tr>

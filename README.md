@@ -53,12 +53,12 @@ Pro Board ein Tablet (iPad/Safari oder Android/Chrome) im Hochformat:
 2. Display auf „nie ausschalten“ stellen (iPad: Automatische Sperre „Nie“), Ladekabel anschließen.
 3. **Die Board-QR-Codes nicht aushängen.** Aushängen nur den Zuschauer-QR.
 
-**Ein Gerät pro Board:** Das erste Gerät, das die Board-Seite öffnet, ist gekoppelt; andere Geräte sehen nur einen Hinweis. Fällt ein Tablet aus: Admin → Board-Kachel → **„Gerät freigeben“**, dann das Ersatzgerät verbinden (oder nach 3 Minuten Inaktivität am Ersatzgerät „übernehmen“). Der Admin-Reiter Spielbetrieb zeigt je Board „Tablet gekoppelt · IP … · aktiv vor …“ (IP hinter Traefik aus `X-Forwarded-For`).
+**Ein Gerät pro Board:** Das erste Gerät, das die Board-Seite öffnet, ist gekoppelt; andere Geräte sehen nur einen Hinweis. Fällt ein Tablet aus: Admin → Board-Kachel → **„Gerät freigeben“** – das Board bekommt dabei einen neuen Code –, dann mit dem Ersatzgerät den QR-Code aus der Board-Kachel scannen (oder nach 3 Minuten Inaktivität am Ersatzgerät „übernehmen“). Der Admin-Reiter Spielbetrieb zeigt je Board „Tablet gekoppelt · IP … · aktiv vor …“ (IP hinter Traefik aus `X-Forwarded-For`).
 
 
 ## Anleitungen (PDF)
 
-Für Teilnehmer, Schiris, Turnierleitung und zur Installation (Windows/Linux mit Docker): [docs/anleitung/](docs/anleitung/README.md).
+Für Teilnehmer, Schiris, Turnierleitung, zum Einrichten der Board-Geräte (iPad/Android) und zur Installation (Windows/Linux mit Docker): [docs/anleitung/](docs/anleitung/README.md).
 
 ## Ablauf am Turniertag
 

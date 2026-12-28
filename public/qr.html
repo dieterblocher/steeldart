@@ -17,31 +17,52 @@ body{background:#fff;color:#1d1f22}
 .sheet .u{font-size:15px;margin-top:4mm;word-break:break-all}
 .sheet .u a{color:#1e4fc6}
 .sheet .q a{display:block}
+#sel{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#sel button{font:inherit;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:#2a2c2f;color:var(--ink);cursor:pointer}
+#sel button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue)}
+#sel .k{font-size:12px;opacity:.75;margin-left:4px}
 @media print{.noprint{display:none}.sheet{border:0;margin:0 auto}@page{size:A4;margin:10mm}}
 </style>
 </head>
 <body>
-<div class="noprint"><b>QR-Codes:</b> Ein Blatt pro Board zum Einrichten der Tablets (nicht aushängen – wer den Code hat, kann das Board bedienen) und ein Blatt für die Zuschauer zum Aushängen. Code und Adresse sind auch Links: am Tablet antippen statt scannen. Drucken mit Strg+P. <span id="hint"></span></div>
+<div class="noprint"><b>QR-Codes:</b> Ein Blatt pro Board zum Einrichten der Tablets (nicht aushängen – wer den Code hat, kann das Board bedienen) und ein Blatt für die Zuschauer zum Aushängen. Code und Adresse sind auch Links: am <b>Tablet</b> antippen statt scannen (nicht hier am Admin-Rechner – der würde sonst das Board übernehmen). Die Seite aktualisiert sich selbst, z. B. wenn ein Board nach „Gerät freigeben“ einen neuen Code bekommt. Gedruckt wird die Auswahl (Strg+P). <span id="hint"></span>
+<div id="sel"></div></div>
 <div id="out"></div>
 <script src="/static/js/qrcode.js"></script>
 <script src="/static/js/common.js"></script>
 <script>
-{
+(function () {
   const img = (url) => { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createImgTag(8, 0); };
-  T.api('/api/admin/state').then((d) => {
-    const base = d.base;
-    if (/localhost|127\.0\.0\.1/.test(base)) document.getElementById('hint').textContent = 'Achtung: Diese Seite wurde über localhost geöffnet – bitte über die IP-Adresse des Servers aufrufen oder PUBLIC_URL setzen, sonst funktionieren die Codes auf den Handys nicht.';
-    let html = '';
-    for (let b = 1; b <= d.settings.boards; b++) {
-      const url = `${base}/b/${d.boardTokens[b]}`;
-      html += `<div class="sheet"><img class="logo" src="/logo" alt=""><div class="t">${T.esc(d.settings.name)}</div><div class="b">Board ${b}</div>
+  // Auswahl: alle Blätter, ein Board oder nur das Zuschauer-Blatt (merkt sich die Adresse: #alle, #b3, #live)
+  let sel = (location.hash || '#alle').slice(1), D = null, lastKey = '';
+  const sheetBoard = (d, b) => {
+    const url = `${d.base}/b/${d.boardTokens[b]}`;
+    return `<div class="sheet"><img class="logo" src="/logo" alt=""><div class="t">${T.esc(d.settings.name)}</div><div class="b">Board ${b}</div>
         <div class="q"><a href="${T.esc(url)}">${img(url)}</a></div><div class="how"><b>Tablet einrichten:</b> Code mit dem Tablet scannen oder den Link öffnen – das Tablet bedient dann dieses Board. Nicht aushängen.</div><div class="u"><a href="${T.esc(url)}">${T.esc(url)}</a></div></div>`;
-    }
-    html += `<div class="sheet"><img class="logo" src="/logo" alt=""><div class="t">${T.esc(d.settings.name)}</div><div class="b" style="font-size:80px">Live dabei</div>
-      <div class="q"><a href="${T.esc(base)}/">${img(base + '/')}</a></div><div class="how">Spielplan, Tabelle und Turnierbäume live aufs Handy.</div><div class="u"><a href="${T.esc(base)}/">${T.esc(base)}/</a></div></div>`;
-    document.getElementById('out').innerHTML = html;
-  }).catch(() => { location.href = '/admin'; });
-}
+  };
+  const sheetLive = (d) => `<div class="sheet"><img class="logo" src="/logo" alt=""><div class="t">${T.esc(d.settings.name)}</div><div class="b" style="font-size:80px">Live dabei</div>
+      <div class="q"><a href="${T.esc(d.base)}/">${img(d.base + '/')}</a></div><div class="how">Spielplan, Tabelle und Turnierbäume live aufs Handy.</div><div class="u"><a href="${T.esc(d.base)}/">${T.esc(d.base)}/</a></div></div>`;
+  function render(force) {
+    const d = D; if (!d) return;
+    if (/localhost|127\.0\.0\.1/.test(d.base)) document.getElementById('hint').textContent = 'Achtung: Diese Seite wurde über localhost geöffnet – bitte über die IP-Adresse des Servers aufrufen oder PUBLIC_URL setzen, sonst funktionieren die Codes auf anderen Geräten nicht.';
+    const boards = Array.from({ length: d.settings.boards }, (_, i) => i + 1);
+    if (sel !== 'alle' && sel !== 'live' && !boards.includes(Number(sel.slice(1)))) sel = 'alle';
+    const locks = d.boardLocks || {};
+    document.getElementById('sel').innerHTML = [['alle', 'Alle'], ...boards.map((b) => ['b' + b, `Board ${b}<span class="k">${locks[b] != null ? '· Tablet gekoppelt' : ''}</span>`]), ['live', 'Zuschauer']]
+      .map(([k, l]) => `<button data-k="${k}" aria-pressed="${sel === k}">${l}</button>`).join('');
+    // Blätter nur neu zeichnen, wenn sich Codes, Adresse, Name oder Auswahl ändern (nicht bei jedem Wurf)
+    const key = JSON.stringify([sel, d.base, d.settings.name, boards.map((b) => d.boardTokens[b])]);
+    if (!force && key === lastKey) return;
+    lastKey = key;
+    const list = sel === 'alle' ? boards : sel === 'live' ? [] : [Number(sel.slice(1))];
+    document.getElementById('out').innerHTML = list.map((b) => sheetBoard(d, b)).join('') + (sel === 'alle' || sel === 'live' ? sheetLive(d) : '');
+  }
+  document.getElementById('sel').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-k]'); if (!b) return;
+    sel = b.dataset.k; history.replaceState(null, '', '#' + sel); render();
+  });
+  T.live('/api/admin/state', (d) => { D = d; render(); }, (e) => { if (e && e.status === 401) location.href = '/admin'; });
+})();
 </script>
 </body>
 </html>

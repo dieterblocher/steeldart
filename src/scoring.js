@@ -106,7 +106,8 @@
     const last = st.legs.length ? st.legs[st.legs.length - 1] : null;
     st.leg = st.legs.length;
     st.lastVisit = { a: null, b: null };
-    if (last) for (const v of last.visits) st.lastVisit[v.p] = v;
+    st.legVisits = { a: 0, b: 0 }; // Aufnahmen im laufenden (bzw. letzten) Leg
+    if (last) for (const v of last.visits) { st.lastVisit[v.p] = v; st.legVisits[v.p]++; }
     return st;
   }
 
